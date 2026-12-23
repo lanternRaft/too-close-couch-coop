@@ -94,6 +94,12 @@ function launch() {
                 `<section style="color:${colors[i]}"><header><strong>P${i + 1}</strong><strong></strong><strong></strong></header><aside></aside><footer><strong></strong><strong>BOOST <meter min="0" max="1"></meter></strong></footer></section>`,
         )
         .join("");
+    if (crew.ids.length === 3) {
+        hud.insertAdjacentHTML(
+            "beforeend",
+            '<section class="storm-cam" aria-label="Tornado camera"><span>STORM CAM</span></section>',
+        );
+    }
     play(start);
     panels();
 }

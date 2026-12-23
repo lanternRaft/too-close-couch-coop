@@ -1,3 +1,4 @@
+import { splitViews, orbit } from "../src/couch/camera";
 import { expect, it } from "vitest";
 import { Crew, controls, Round, duration } from "../src/couch/game";
 it("keeps four distinct seats and replaces a disconnected pad", () => {
@@ -26,4 +27,24 @@ it("advances four independent cars and stops scoring at the bell", () => {
     const score = round.total;
     round.tick(inputs);
     expect(round.total).toBe(score);
+});
+
+it("reserves the bottom right only for the three-driver storm view", () => {
+    expect(splitViews(3, 1280, 800)).toEqual([
+        [0, 400, 640, 400],
+        [640, 400, 640, 400],
+        [0, 0, 640, 400],
+        [640, 0, 640, 400],
+    ]);
+    for (const count of [1, 2, 4]) expect(splitViews(count, 1280, 800)).toHaveLength(count);
+});
+it("orbits relative to the moving funnel and stays outside it", () => {
+    const a = orbit(0),
+        b = orbit(10);
+    expect(b.x).not.toBe(a.x);
+    for (let t = 0; t <= duration; t++) {
+        const { x, y, z } = orbit(t);
+        expect(Math.hypot(x, z)).toBeGreaterThan(90);
+        expect(y).toBeGreaterThan(10);
+    }
 });

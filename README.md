@@ -1,5 +1,7 @@
 # Too Close
 
+[Play the public web version](https://too-close-couch-coop.ecranston116442.chatgpt.site)
+
 ## Steam Deck couch co-op
 
 See [Deck setup and controls](DECK.md). With Node 24, run `npm ci` and `npm run build:deck`. Copy the entire `dist/deck` folder to the Deck. This standalone edition uses the original vehicle physics, storm path, scoring multipliers, trucks and sounds with a lightweight WebGL 2 renderer. The online version below remains available through `npm run dev`.

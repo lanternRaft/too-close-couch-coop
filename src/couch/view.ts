@@ -1,3 +1,4 @@
+import { splitViews, orbit } from "./camera";
 import * as T from "three";
 import plain from "../views/car/model/plain.bin?url";
 import { loadPlain, loadModel } from "../views/car/carModel";
@@ -186,20 +187,25 @@ export async function makeView() {
             );
             shadow.rotation.z = car.yaw;
         });
-        round.cars.forEach(({ position: p, yaw }, i) => {
-            const w = n > 2 && !(n === 3 && i === 2) ? width / 2 : width,
-                h = n > 1 ? height / 2 : height;
-            const left = n > 2 ? (i % 2) * w : 0,
-                bottom = n === 1 ? 0 : i < (n === 2 ? 1 : 2) ? h : 0;
+        splitViews(n, width, height).forEach(([left, bottom, w, h], i) => {
             renderer.setViewport(left, bottom, w, h);
             renderer.setScissor(left, bottom, w, h);
             camera.aspect = w / h;
-            camera.fov = camera.aspect > 2 ? 51 : 62;
+            const driver = round.cars[i];
+            if (driver) {
+                const { position: p, yaw } = driver;
+                camera.fov = camera.aspect > 2 ? 51 : 62;
+                const dx = Math.sin(yaw),
+                    dz = Math.cos(yaw);
+                camera.position.set(p.x + dx * 8, p.y + 4.25, p.z + dz * 8);
+                camera.lookAt(p.x - dx * 8, p.y + 0.85, p.z - dz * 8);
+            } else {
+                const offset = orbit(round.seconds);
+                camera.fov = 62;
+                camera.position.set(x + offset.x, vortex.position.y + offset.y, z + offset.z);
+                camera.lookAt(x, vortex.position.y + 43, z);
+            }
             camera.updateProjectionMatrix();
-            const dx = Math.sin(yaw),
-                dz = Math.cos(yaw);
-            camera.position.set(p.x + dx * 8, p.y + 4.25, p.z + dz * 8);
-            camera.lookAt(p.x - dx * 8, p.y + 0.85, p.z - dz * 8);
             renderer.render(scene, camera);
         });
     };

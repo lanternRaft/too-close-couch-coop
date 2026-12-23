@@ -87,7 +87,19 @@
             text-shadow: 0 2px 3px black;
             font-size: 2.45vmin;
         }
-        section:last-child:nth-child(odd),
+        .storm-cam {
+            box-shadow: inset 0 2.5vmin #10141e, inset 0 -2.5vmin #10141e;
+            background: none;
+        }
+        .storm-cam span {
+            position: absolute;
+            left: 3%;
+            bottom: 0;
+            font: bold 1.45vmin/2.5vmin monospace;
+            letter-spacing: 0.2em;
+            color: #ffbf48;
+        }
+        #hud[data-count="1"] section,
         #hud[data-count="2"] section {
             grid-column: span 2;
         }

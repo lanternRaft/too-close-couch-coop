@@ -1,5 +1,7 @@
 # Too Close • Storm Crew
 
+With three drivers, the lower-right screen becomes a live cinematic view of the tornado. A fourth driver gets that screen when you start a four-player round.
+
 An offline split-screen edition for one to four drivers. Everyone contributes to the same target. Drive within 92 metres of the tornado to earn 50 points per second on the ground. Get within 36 m for double points or 28 m for triple. Inside 22 m the storm grabs your truck. Hold boost to escape. Combine 4,500 points per player over three minutes to win. The arrow points toward the storm. Teammates can pass through each other.
 
 ## Install on Steam Deck
