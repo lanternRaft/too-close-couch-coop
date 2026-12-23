@@ -9,3 +9,6 @@ dist
 .lab.pid
 .work
 .lane.env
+
+.agents/
+.claude/

@@ -5,6 +5,7 @@
     "scripts": {
         "dev": "spawnite model bake && vite",
         "build": "spawnite model bake && vite build",
+        "build:deck": "node deck.mjs",
         "preview": "vite preview",
         "models": "spawnite model bake",
         "test": "vitest run",
@@ -60,7 +61,6 @@
         "fsevents": false
     },
     "spawnite": {
-        "game": "85618478",
         "devices": [
             "phone",
             "tablet",

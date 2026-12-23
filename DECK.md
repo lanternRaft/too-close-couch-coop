@@ -1,0 +1,25 @@
+# Too Close • Storm Crew
+
+An offline split-screen edition for one to four drivers. Everyone contributes to the same target. Drive within 92 metres of the tornado to earn 50 points per second on the ground. Get within 36 m for double points or 28 m for triple. Inside 22 m the storm grabs your truck. Hold boost to escape. Combine 4,500 points per player over three minutes to win. The arrow points toward the storm. Teammates can pass through each other.
+
+## Install on Steam Deck
+
+1. In Desktop Mode, install Google Chrome or Chromium from Discover. Extract the entire game folder under Downloads or Games in your home folder. No Node installation or room server is needed.
+2. Right-click SteamDeck.sh in Dolphin, open Properties → Permissions and enable execution if needed. Add the script to Steam as a non-Steam game. Keep Proton off. If Steam does not list shell scripts, select All Files or add /usr/bin/bash and put the quoted absolute path to SteamDeck.sh in Launch Options.
+3. In Gaming Mode, pair each DualSense in Settings → Bluetooth. Hold Create and PS together until the lights flash, then choose Wireless Controller. USB works too. Use the Gamepad layout in Steam Input for each player. The built-in Deck controls can take a seat.
+4. Launch the game and press Cross on each controller in seat order. Press Options on a joined controller to start. To quit use Steam → Exit game.
+
+The launcher starts Chromium in kiosk mode with a separate profile and grants the browser access to input devices, udev and the game directory for that launch. You can also open index.html directly in a WebGL 2 browser. If a controller doesn't appear, press a face button with the window focused and verify Steam sees a separate gamepad for each player. If four external controllers are connected, put them ahead of the Deck controls in Steam's Reorder Controllers menu.
+
+| Action | DualSense | Deck | Keyboard |
+|---|---|---|---|
+| Join | Cross | A | Enter |
+| Start, pause, resume, rematch | Options | Menu | Enter |
+| Leave seat, return to lobby from pause or results | Circle | B | Esc |
+| Accelerate, brake or reverse | R2, L2 | R2, L2 | W, S |
+| Steer | Left stick | Left stick | A, D |
+| Boost, escape | Cross | A | Left Shift |
+| Drift | Square | X | Space |
+| Side slam | L1, R1 | L1, R1 | Q, E |
+
+Disconnecting pauses the chase. Press Cross on a free pad to reclaim the first missing seat, then Options to resume. To change the number of drivers, return to the lobby.

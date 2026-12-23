@@ -1,5 +1,13 @@
 # Too Close
 
+## Steam Deck couch co-op
+
+See [Deck setup and controls](DECK.md). With Node 24, run `npm ci` and `npm run build:deck`. Copy the entire `dist/deck` folder to the Deck. This standalone edition uses the original vehicle physics, storm path, scoring multipliers, trucks and sounds with a lightweight WebGL 2 renderer. The online version below remains available through `npm run dev`.
+
+Extracted from [spawnite/arcade](https://github.com/spawnite/arcade/tree/c98dbe13d1fc4c6b8fee12cc72e58e91a24dcb26/too-close) under MIT-0.
+
+## Original online game
+
 Everyone chases the same tornado. The closer you are, the faster you score, and the closest car scores most. Get too close and the storm throws you. So does a rival who slams you in.
 
 Quick play puts you straight into a storm that is already running, if one has a minute or more left. Computer drivers fill a storm to eight cars and give up their places as people join, up to twelve people.
@@ -19,7 +27,7 @@ Open the address it prints. A second browser tab is a second car in the same sto
 
 ## Publish your own
 
-Delete the `"game"` line under `"spawnite"` in `package.json`, since it names this game, and give yours its own name under `"store"`. Then:
+This fork has removed the upstream game ID. Give yours its own name under `"store"`. Then:
 
 ```sh
 npx spawnite login

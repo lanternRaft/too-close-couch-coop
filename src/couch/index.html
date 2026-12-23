@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Too Close • Storm Crew</title>
+    <link rel="icon" href="data:," />
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            background: #10151e;
+            color: #fff9ed;
+            font:
+                700 2.6vmin Arial,
+                sans-serif;
+            cursor: none;
+            overflow: hidden;
+        }
+        canvas,
+        #menu,
+        #hud {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+        #menu {
+            background:
+                linear-gradient(90deg, #0a101af7, #101723c9 47%, #12182733),
+                url(cover.jpg) center/cover;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 7vw;
+        }
+        #menu[hidden],
+        #hud[hidden] {
+            display: none;
+        }
+        h1 {
+            font: bold italic 13vmin/0.95 Arial;
+            margin: 2vmin 0;
+            letter-spacing: -0.08em;
+            text-transform: uppercase;
+        }
+        b {
+            color: #ffbf48;
+            letter-spacing: 0.16em;
+            font-size: 2.25vmin;
+        }
+        p {
+            font-weight: 500;
+            line-height: 1.4;
+            margin: 1.5vmin 0;
+        }
+        #slots {
+            display: flex;
+            gap: 1.5vmin;
+            margin: 3vmin 0;
+        }
+        #slots div {
+            padding: 2.2vmin;
+            width: 19vw;
+            border-top: 0.6vmin solid;
+            background: #0f1826df;
+        }
+        small {
+            display: block;
+            font-size: 2.1vmin;
+            color: #e0e7ed;
+            margin-top: 1vmin;
+        }
+        #action {
+            font-size: 3.3vmin;
+            color: #ffc04a;
+        }
+        #hud {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-auto-rows: 1fr;
+        }
+        section {
+            border: 2px solid #10141e;
+            position: relative;
+            background: linear-gradient(#040a1466, transparent 21%, transparent 77%, #040a1488);
+            text-shadow: 0 2px 3px black;
+            font-size: 2.45vmin;
+        }
+        section:last-child:nth-child(odd),
+        #hud[data-count="2"] section {
+            grid-column: span 2;
+        }
+        aside,
+        footer,
+        header {
+            position: absolute;
+            left: 3%;
+            right: 3%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        header {
+            top: 4%;
+        }
+        footer {
+            bottom: 4%;
+        }
+        aside {
+            top: 15%;
+            justify-content: center;
+            color: #ffdf89;
+        }
+        i {
+            display: inline-block;
+            font-style: normal;
+        }
+        strong {
+            background: #101521dd;
+            padding: 0.6vmin 1.4vmin;
+            border-radius: 0.6vmin;
+        }
+        meter {
+            width: 12vmin;
+            vertical-align: middle;
+        }
+        meter::-webkit-meter-optimum-value {
+            background: currentColor;
+        }
+    </style>
+    <div id="hud" hidden></div>
+    <div id="menu">
+        <b>STORM CREW &nbsp; / &nbsp; LOCAL CO-OP</b>
+        <h1>Too Close</h1>
+        <p id="goal">Loading trucks…</p>
+        <div id="slots"></div>
+        <div id="action"></div>
+        <p>
+            Left stick · Steer &nbsp; R2 · Drive &nbsp; L2 · Brake / reverse &nbsp; ✕ · Boost / escape<br />□
+            · Drift &nbsp; L1 / R1 · Slam &nbsp; Options · Pause
+        </p>
+        <small>Steam Deck &nbsp; A · Join / boost &nbsp; X · Drift &nbsp; B · Back &nbsp; ☰ · Options</small>
+    </div>
+    <script src="game.js"></script>
+</html>

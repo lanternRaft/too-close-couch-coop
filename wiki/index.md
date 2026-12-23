@@ -8,6 +8,8 @@ The minimal game is the game `new_game` writes from the `minimal` template: one 
 
 ## Where things live
 
+- `src/couch/` holds the offline Steam Deck game, controller lobby and split-screen renderer. `deck.mjs` bundles it with the launcher and assets.
+
 - `src/game.ts`: the game's plugins and its maps, which the page and the room both load.
 - `src/main.tsx` and `src/app/`: the page's entry, the app that mounts the scenes, and the devtools it loads in development.
 - `src/scenes/`: one file per scene. `Play.tsx` is the one scene that ships.
