@@ -1,3 +1,4 @@
+import { FrameRate } from "../src/couch/fps";
 import { splitViews, orbit } from "../src/couch/camera";
 import { expect, it } from "vitest";
 import { Crew, controls, Round, duration } from "../src/couch/game";
@@ -103,4 +104,15 @@ it("leaves human input untouched and keeps the storm cam at three seats", () => 
     expect(round.label(0)).toBe("P1");
     expect(round.label(1)).toBe("CPU 2");
     expect(splitViews(round.cars.length, 1280, 800)).toHaveLength(4);
+});
+
+it("counts complete split-screen frames using wall time and restarts after a pause", () => {
+    const fps = new FrameRate();
+    expect(fps.sample(0)).toBeUndefined();
+    expect(fps.sample(250)).toBeUndefined();
+    expect(fps.sample(500)).toBe(4);
+    fps.reset();
+    expect(fps.sample(10000)).toBeUndefined();
+    for (let i = 1; i < 30; i++) fps.sample(10000 + i * 1000 / 60);
+    expect(fps.sample(10500)).toBe(60);
 });

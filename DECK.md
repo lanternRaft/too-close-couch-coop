@@ -6,6 +6,8 @@ An offline split-screen edition for one to four drivers. Everyone contributes to
 
 The game uses the original High graphics preset at the display resolution. Keep storm.js alongside game.js and index.html. The first chase loads the storm shaders for each view.
 
+Toggle **Display FPS** from the lobby or pause menu with Triangle, Y or F. The counter measures complete split-screen frames and updates every half second. To compare performance, start a four-CPU run at the same resolution and wait for the shaders to finish loading.
+
 ## CPU drivers
 
 In the lobby press R1 (keyboard E) to add a CPU or L1 (Q) to remove one. Up to four drivers share the screen. A person joining a full lobby takes a CPU seat. Press Options or Enter with only CPUs in the lobby to watch a hands-free run. Cross or left Shift joins a CPU lobby as a human. Pause and return to the lobby to change the lineup.
@@ -24,6 +26,7 @@ The launcher starts Chromium in kiosk mode with a separate profile and grants th
 | Action | DualSense | Deck | Keyboard |
 |---|---|---|---|
 | Join | Cross | A | Enter |
+| Display FPS (menu) | Triangle | Y | F |
 | Start, pause, resume, rematch | Options | Menu | Enter |
 | Leave seat, return to lobby from pause or results | Circle | B | Esc |
 | Accelerate, brake or reverse | R2, L2 | R2, L2 | W, S |

@@ -1,3 +1,4 @@
+import { FrameRate } from "./fps";
 import { Crew, controls, Round, duration } from "./game";
 import { Screens, colors } from "./view";
 import { CarMode } from "../car/drive";
@@ -11,6 +12,15 @@ const goal = document.querySelector<HTMLElement>("#goal")!;
 const slots = document.querySelector<HTMLElement>("#slots")!;
 const action = document.querySelector<HTMLElement>("#action")!;
 const cpuHint = document.querySelector<HTMLElement>("#cpu-hint")!;
+const fps = document.querySelector<HTMLElement>("#fps")!;
+const fpsState = document.querySelector<HTMLElement>("#fps-state")!;
+const rate = new FrameRate();
+let displayFps = false;
+try {
+    displayFps = localStorage.getItem("couch.displayFps") === "1";
+} catch {
+    // Offline browsers may disable storage for local files.
+}
 const crew = new Crew();
 const keys = new Set<string>();
 addEventListener("keydown", (e) => keys.add(e.code));
@@ -34,6 +44,10 @@ const previous = new Map<number, number[]>();
 function panels() {
     menu.hidden = !!round && !paused && !round.done;
     hud.hidden = !menu.hidden;
+    fpsState.textContent = displayFps ? "On" : "Off";
+    fps.hidden = !displayFps || !menu.hidden;
+    fps.textContent = "";
+    rate.reset();
     if (menu.hidden) {
         play(motor);
         play(wind);
@@ -87,6 +101,17 @@ addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
 });
 
+function bindHud(area: Element) {
+    const [, team, timer, distance] = area.querySelectorAll("strong");
+    return {
+        team, timer, distance,
+        boost: area.querySelector("meter")!,
+        arrow: area.querySelector("i")!,
+        escape: area.querySelector("span")!,
+    };
+}
+let displays: ReturnType<typeof bindHud>[] = [];
+
 function launch() {
     const match = new Round(crew.count, Math.floor(Math.random() * 1e8) + 1, crew.cpuCount);
     round = match;
@@ -95,9 +120,10 @@ function launch() {
     hud.innerHTML = match.cars
         .map(
             (_, i) =>
-                `<section style="color:${colors[i]}"><header><strong>${match.label(i)}</strong><strong></strong><strong></strong></header><aside></aside><footer><strong></strong><strong>BOOST <meter min="0" max="1"></meter></strong></footer></section>`,
+                `<section style="color:${colors[i]}"><header><strong>${match.label(i)}</strong><strong></strong><strong></strong></header><aside><i>▲</i><span hidden>✕  BOOST TO ESCAPE</span></aside><footer><strong></strong><strong>BOOST <meter min="0" max="1"></meter></strong></footer></section>`,
         )
         .join("");
+    displays = match.cars.map((_, i) => bindHud(hud.children[i]));
     if (crew.count === 3) {
         hud.insertAdjacentHTML(
             "beforeend",
@@ -115,23 +141,36 @@ function launch() {
         })
         .catch(failed);
 }
+function setText(label: HTMLElement, value: string) {
+    if (label.textContent !== value) label.textContent = value;
+}
+
 function updateHud(r: Round) {
     const left = Math.ceil(duration - r.seconds);
+    const time = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    const score = `TEAM  ${r.total} / ${r.goal}`;
+    let nearest = Infinity, fastest = 0;
     r.cars.forEach((car, i) => {
-        const area = hud.children[i];
-        const labels = area.querySelectorAll("strong");
-        labels[1].textContent = `TEAM  ${r.total} / ${r.goal}`;
-        labels[2].textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
-        labels[3].textContent = Math.round(r.distance(i)) + " m   +" + r.rate(i) + "/s";
-        area.querySelector("meter")!.value = car.boost;
-        const angle = Math.atan2(r.storm.x - car.position.x, car.position.z - r.storm.z) + car.yaw;
-        area.querySelector("aside")!.innerHTML =
-            car.mode === CarMode.Lifted
-                ? "✕  BOOST TO ESCAPE"
-                : `<i style="transform:rotate(${angle}rad)">▲</i>`;
+        const ui = displays[i];
+        const distance = r.distance(i);
+        nearest = Math.min(nearest, distance);
+        fastest = Math.max(fastest, car.velocity.length());
+        setText(ui.team, score);
+        setText(ui.timer, time);
+        setText(ui.distance, Math.round(distance) + " m   +" + r.rate(i) + "/s");
+        if (ui.boost.value !== car.boost) ui.boost.value = car.boost;
+        const lifted = car.mode === CarMode.Lifted;
+        if (ui.arrow.hidden !== lifted) {
+            ui.arrow.hidden = lifted;
+            ui.escape.hidden = !lifted;
+        }
+        if (!lifted) {
+            const angle = Math.atan2(r.storm.x - car.position.x, car.position.z - r.storm.z) + car.yaw;
+            ui.arrow.style.transform = `rotate(${angle}rad)`;
+        }
     });
-    wind.volume = Math.min(0.65, 35 / Math.max(1, ...r.cars.map((_, i) => r.distance(i))));
-    motor.playbackRate = 0.85 + Math.max(...r.cars.map((c) => c.velocity.length())) / 25;
+    wind.volume = Math.min(0.65, 35 / Math.max(1, nearest));
+    motor.playbackRate = 0.85 + fastest / 25;
 }
 function poll() {
     const devices = new Map<number, { x: number; b: number[] }>();
@@ -146,7 +185,7 @@ function poll() {
             key("ShiftLeft"),
             key("Escape"),
             key("Space"),
-            0,
+            key("KeyF"),
             key("KeyQ"),
             key("KeyE"),
             key("KeyS"),
@@ -169,6 +208,15 @@ function poll() {
         const last = previous.get(id) ?? [];
         previous.set(id, b);
         const press = (n: number) => b[n] > 0.5 && !(last[n] > 0.5);
+        if (!menu.hidden && press(3)) {
+            displayFps = !displayFps;
+            try {
+                localStorage.setItem("couch.displayFps", displayFps ? "1" : "0");
+            } catch {
+                // Keep the selection for this session.
+            }
+            panels();
+        }
         const joined = crew.ids.includes(id);
         if (!round && (press(4) || press(5))) {
             crew.adjustCPUs(press(5) ? 1 : -1);
@@ -231,6 +279,10 @@ function frame(now: number) {
             try {
                 screens.draw(round);
                 updateHud(round);
+                if (displayFps) {
+                    const value = rate.sample(now);
+                    if (value !== undefined) setText(fps, value === 0 ? "<1 FPS" : value + " FPS");
+                }
                 if (round.done) panels();
             } catch (error) {
                 failed(error);

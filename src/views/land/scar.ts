@@ -64,3 +64,13 @@ export function isTornNear(x: number, z: number, radius: number) {
         }
     return false;
 }
+
+/** Conservative test for the four texels sampled by the linear scar filter. */
+export function hasScar(x: number, z: number) {
+    const u = Math.floor((x / (reach * 2) + 0.5) * size - 0.5);
+    const v = Math.floor((z / (reach * 2) + 0.5) * size - 0.5);
+    // Keep clamped edges for the shader to decide.
+    if (u < 0 || v < 0 || u >= size - 1 || v >= size - 1) return true;
+    const i = v * size + u;
+    return (data[i] | data[i + 1] | data[i + size] | data[i + size + 1]) !== 0;
+}
