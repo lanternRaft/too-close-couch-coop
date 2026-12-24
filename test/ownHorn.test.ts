@@ -1,3 +1,4 @@
+import { stepShown } from "../src/views/roomShown";
 // @vitest-environment node
 import { holdInput, readGameSeconds, requirePlayerId, sendCommand, setTrait } from "@spawnite/engine/core";
 import { StallDirection, startTestRoom, type TestPage, type TestRoom } from "@spawnite/room/testing";
@@ -9,7 +10,7 @@ import { findRound, readySeconds, RoundPhase, RoundTrait, stormSeconds } from ".
 import { rounds } from "../src/round/rounds";
 import { stepCarEffects } from "../src/views/effects/carEffects";
 import { ChaseEvent, hear } from "../src/views/events";
-import { shown, stepShown } from "../src/views/scene";
+import { shown } from "../src/views/scene";
 import { openHorns } from "./webAudio";
 
 const { horn } = driving.inputs;

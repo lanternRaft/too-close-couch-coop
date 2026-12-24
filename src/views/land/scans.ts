@@ -1,4 +1,3 @@
-import { runAfterLoadingScreen } from "@spawnite/engine";
 import { forFilm } from "../film";
 import { isPhone } from "../phone";
 import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, RGBAFormat, UnsignedByteType } from "three";
@@ -26,6 +25,13 @@ export enum Build {
     Bark = 6,
 }
 
+// Local file launches cannot fetch adjacent textures. Embed the original scans
+// in the offline bundle, keeping the online game's existing asset URLs.
+const packed = import.meta.env.MODE === "deck"
+    ? import.meta.glob<string>("/public/assets/land-*.webp", { eager: true, query: "?inline", import: "default" })
+    : {};
+export const scansReady: Promise<void>[] = [];
+
 function load(file: string, size: number, layers: number, canWait = false) {
     const data = new Uint8Array(size * size * layers * 4).fill(128);
     const made = new DataArrayTexture(data, size, size, layers);
@@ -39,7 +45,7 @@ function load(file: string, size: number, layers: number, canWait = false) {
     made.anisotropy = forFilm(16, 8);
     made.needsUpdate = true;
     const read = () =>
-        void fetch(`${import.meta.env.BASE_URL}assets/${file}`)
+        fetch(packed[`/public/assets/${file}`] ?? `${import.meta.env.BASE_URL}assets/${file}`)
             .then((answer) => answer.blob())
             .then((blob) => createImageBitmap(blob, { colorSpaceConversion: "none" }))
             .then((image) => {
@@ -54,7 +60,8 @@ function load(file: string, size: number, layers: number, canWait = false) {
             })
             .catch((reason: unknown) => console.error(`${file} did not load`, reason));
     if (typeof createImageBitmap === "function" && typeof document !== "undefined") {
-        if (canWait) runAfterLoadingScreen(read);
+        if (import.meta.env.MODE === "deck") scansReady.push(read());
+        else if (canWait) void import("@spawnite/engine").then(({ runAfterLoadingScreen }) => runAfterLoadingScreen(() => void read()));
         else read();
     }
     return made;

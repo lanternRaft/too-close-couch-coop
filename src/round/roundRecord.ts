@@ -10,12 +10,8 @@ import {
 } from "@spawnite/engine/core";
 import { score } from "./leader";
 
-export enum RoundPhase {
-    /** The cars wait on the road, engines on. */
-    Ready = "ready",
-    Storm = "storm",
-    Over = "over",
-}
+import { RoundPhase } from "./pace";
+export { RoundPhase, stormSeconds } from "./pace";
 
 /** The start line, where the group stands between its rounds. */
 export enum Line {
@@ -73,7 +69,6 @@ export const gatherSeconds = 25;
 export const othersSeconds = 10;
 /** Between two rounds, the count in it. */
 export const lineSeconds = 10;
-export const stormSeconds = 180;
 /** The final board, before everybody goes back to the lobby. */
 export const overSeconds = 12;
 export { pointsPerSecond, paceSteps, readPaceStep, readPace } from "./pace";

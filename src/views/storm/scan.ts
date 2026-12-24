@@ -32,7 +32,7 @@ import {
     viewZToPerspectiveDepth,
 } from "three/tsl";
 import { CarMode } from "../../car/drive";
-import { readPaceStep, RoundPhase } from "../../round/roundRecord";
+import { readPaceStep, RoundPhase } from "../../round/pace";
 import { readLightPoint } from "../car/carShape";
 import { readHead } from "../car/carsView";
 import { readPaint } from "../car/paints";

@@ -1,7 +1,7 @@
 import { Color } from "three";
 import { atan, float, fract, smoothstep, uniform } from "three/tsl";
 import { CarMode, liftRadius } from "../../car/drive";
-import { RoundPhase } from "../../round/roundRecord";
+import { RoundPhase } from "../../round/pace";
 import { shown } from "../scene";
 import { readPaint } from "../car/paints";
 import { stormUniforms } from "./atmosphere";

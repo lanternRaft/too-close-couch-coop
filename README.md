@@ -4,7 +4,7 @@
 
 ## Steam Deck couch co-op
 
-See [Deck setup and controls](DECK.md). With Node 24, run `npm ci` and `npm run build:deck`. Copy the entire `dist/deck` folder to the Deck. This standalone edition uses the original vehicle physics, storm path, scoring multipliers, trucks and sounds with a lightweight WebGL 2 renderer. The online version below remains available through `npm run dev`.
+See [Deck setup and controls](DECK.md). With Node 24, run `npm ci` and `npm run build:deck`. Copy the entire `dist/deck` folder to the Deck. This standalone edition uses the original vehicle physics, storm path, scoring multipliers, trucks and sounds with the original High graphics preset. Each view renders its own sky, lighting, vehicles, terrain and effects using the shared scene in `src/views/stormScene.ts`. The online version below remains available through `npm run dev`.
 
 Extracted from [spawnite/arcade](https://github.com/spawnite/arcade/tree/c98dbe13d1fc4c6b8fee12cc72e58e91a24dcb26/too-close) under MIT-0.
 

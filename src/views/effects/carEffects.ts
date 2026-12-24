@@ -1,7 +1,7 @@
 import { Color, Vector3 } from "three";
 import { halfLong, halfWide, out, readDepth } from "../../car/bodies";
 import { CarMode, slam } from "../../car/drive";
-import { isSamePress } from "../../car/trucks";
+import { isSamePress } from "../../car/horn";
 import { isOnRoad, readHeight } from "../../world/land";
 import { knocks, lampsOut, losses, readBentCorner, readBody, readBodyName, readHop } from "../car/carsView";
 import { readPaint } from "../car/paints";

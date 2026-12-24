@@ -1,5 +1,5 @@
 import { Crew, controls, Round, duration } from "./game";
-import { makeView, colors } from "./view";
+import { Screens, colors } from "./view";
 import { CarMode } from "../car/drive";
 import funnel from "../assets/sounds/funnel.ogg?url";
 import engine from "../assets/sounds/idle.ogg?url";
@@ -25,6 +25,8 @@ function play(sound: HTMLAudioElement) {
 }
 let round: Round | undefined;
 let paused = false;
+let loading = false;
+const screens = new Screens();
 const keyboard = -2;
 const previous = new Map<number, number[]>();
 
@@ -100,8 +102,16 @@ function launch() {
             '<section class="storm-cam" aria-label="Tornado camera"><span>STORM CAM</span></section>',
         );
     }
-    play(start);
-    panels();
+    loading = true;
+    action.textContent = "Loading storm and vehicle shaders…";
+    screens
+        .prepare(round)
+        .then(() => {
+            loading = false;
+            play(start);
+            panels();
+        })
+        .catch(failed);
 }
 function updateHud(r: Round) {
     const left = Math.ceil(duration - r.seconds);
@@ -165,6 +175,7 @@ function poll() {
         }
         if (press(1) && !menu.hidden) {
             if (round) {
+                screens.clear();
                 round = undefined;
                 paused = false;
                 crew.ids = crew.ids.filter((i) => i !== -1);
@@ -172,8 +183,10 @@ function poll() {
             panels();
         } else if (joined && press(9) && !crew.missing && !toggled) {
             toggled = true;
-            if (!round || round.done) launch();
-            else {
+            if (!round || round.done) {
+                launch();
+                break;
+            } else {
                 paused = !paused;
                 panels();
             }
@@ -185,29 +198,38 @@ function poll() {
     });
 }
 
-makeView()
-    .then((draw) => {
-        panels();
-        let last = performance.now(),
-            debt = 0;
-        function frame(now: number) {
-            const elapsed = Math.min(0.1, (now - last) / 1000);
-            last = now;
-            const input = poll();
-            if (round && !paused && !round.done) {
-                debt += elapsed;
-                while (debt >= 1 / 60) {
-                    round.tick(input);
-                    debt -= 1 / 60;
-                }
-                draw(round);
+function failed(error: unknown) {
+    console.error(error);
+    screens.clear();
+    round = undefined;
+    paused = loading = false;
+    panels();
+    goal.textContent = "Storm renderer failed. Use a WebGPU or WebGL 2 browser. " + String(error);
+}
+
+panels();
+let last = performance.now(),
+    debt = 0;
+function frame(now: number) {
+    const elapsed = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (!loading) {
+        const input = poll();
+        if (round && !loading && !paused && !round.done) {
+            debt += elapsed;
+            while (debt >= 1 / 60) {
+                round.tick(input);
+                debt -= 1 / 60;
+            }
+            try {
+                screens.draw(round);
                 updateHud(round);
                 if (round.done) panels();
+            } catch (error) {
+                failed(error);
             }
-            requestAnimationFrame(frame);
         }
-        requestAnimationFrame(frame);
-    })
-    .catch((error) => {
-        goal.textContent = "Could not load the game. Enable WebGL 2 in Chromium. " + String(error);
-    });
+    }
+    requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

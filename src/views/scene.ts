@@ -1,19 +1,9 @@
-import {
-    readEach,
-    readGameSeconds,
-    readLocalPlayer,
-    readControlled,
-    type Entity,
-    type World,
-} from "@spawnite/engine/core";
+import type { Entity } from "@spawnite/engine/core";
 import { Quaternion, Vector3 } from "three";
-import { CarTrait, drawnCars } from "../car/car";
-import { readStormClock } from "../car/cars";
 import { type Body, halfWide, makeBody, out, partBodies, readDepth } from "../car/bodies";
-import { car as carRules, CarMode, liftRadius, placeLifted, slam } from "../car/drive";
-import { score } from "../round/leader";
-import { findRound, Line, readPace, readPaid, RoundPhase, RoundTrait } from "../round/roundRecord";
-import { makeStormMoment, readStorm } from "../storm/path";
+import { car as carRules, type CarState, CarMode, liftRadius, placeLifted, slam } from "../car/drive";
+import { readPace, RoundPhase } from "../round/pace";
+import { makeStormMoment } from "../storm/path";
 import { readHeight } from "../world/land";
 import { stepContacts } from "./contacts";
 
@@ -178,10 +168,7 @@ export const readDread = (car: ShownCar) => {
     return car.mode === CarMode.Ground ? near * near : 0;
 };
 
-const table = new Map<Entity, ShownCar>();
-let tableOf: World | undefined;
-
-function makeShown(entity: Entity): ShownCar {
+export function makeShown(entity: Entity): ShownCar {
     return {
         entity,
         seat: 0,
@@ -274,176 +261,133 @@ const smooth = (value: number) => {
     return share * share * (3 - 2 * share);
 };
 
-export function stepShown(world: World, delta: number) {
-    const seconds = Math.min(delta, 0.1);
-    shown.frame++;
-    shown.delta = seconds;
-    shown.frameMs += (delta * 1000 - shown.frameMs) * 0.05;
-    const target = readGameSeconds(world);
-    shown.clock += seconds;
-    const behind = target - shown.clock;
-    if (Math.abs(behind) > 0.25) shown.clock = target;
-    else shown.clock += behind * Math.min(1, seconds * 4);
-    const now = shown.clock;
-    const round = findRound(world)?.get(RoundTrait);
-    shown.stormClock = readStormClock(round, now);
-    if (round) {
-        shown.seed = round.seed;
-        shown.phase = round.phase;
-        shown.isLined = round.line !== Line.Off;
-        shown.phaseAge = now - round.phaseAt;
-        shown.leader = round.leader;
-        shown.winner = round.winner;
-    }
-    const paid = round ? readPaid(round) : [];
-    const clock = Math.max(0, shown.stormClock);
-    readStorm(shown.seed, clock, shown.storm);
-    const player = readLocalPlayer(world);
-    const [mine] = player ? readControlled(world, player, CarTrait) : [];
-    shown.cars.length = 0;
-    shown.mine = undefined;
-    //  Another room's cars go by the same names.
-    if (world !== tableOf) table.clear();
-    tableOf = world;
-    readEach(world, drawnCars, ([car, standing, horn], entity) => {
-        let view = table.get(entity);
-        if (!view) {
-            view = makeShown(entity);
-            table.set(entity, view);
-        }
-        view.seenFrame = shown.frame;
-        view.struckAge += seconds;
-        view.position.x -= view.joinedX;
-        view.position.z -= view.joinedZ;
-        view.joinedX = view.joinedZ = 0;
-        view.seat = standing.seat;
-        view.name = standing.name;
-        view.paint = standing.paint;
-        view.honkedAt = horn.honkedAt;
-        view.honkAge = now - horn.honkedAt;
-        view.isHornHeld = horn.hornOffAt < horn.honkedAt;
-        view.told = standing.points;
-        view.share = score.shares[paid.indexOf(standing.seat)] ?? 0;
-        view.throws = standing.throws;
-        view.isMine = entity === mine;
-        const age = Math.min(0.45, Math.max(-0.05, now - car.at));
-        const wasMode = view.mode;
-        const wasTumbling = view.isTumbling;
-        const wasYaw = view.yaw;
-        const isNew = view.isFresh;
-        view.mode = car.mode;
-        view.modeAge = now - car.modeAt;
-        view.isTumbling = car.tumbleTurns !== 0;
-        view.isRolling = car.rolls !== 0;
-        view.velocity.copy(car.velocity);
-        view.steer = car.steer;
-        view.isBoosting = car.isBoosting;
-        view.isDrifting = car.isDrifting;
-        view.loose = Math.max(0, car.loose - age);
-        view.boost = car.boost;
-        view.slamAge = car.slamAt < 0 ? 99 : now - car.slamAt;
-        view.slamSide = car.slamSide;
-        view.blowAge += seconds;
-        if (now - car.shovedAt < Math.min(0.6, view.shovedAge - 0.05)) view.blowAge = 0;
-        view.shovedAge = now - car.shovedAt;
-        view.shovedBy = car.shovedBy;
-        if (view.shovedAge < 0.2 && car.yawRate !== 0) view.shovedSide = Math.sign(car.yawRate);
-        view.yawRate = car.yawRate;
-        let yaw = car.yaw + car.yawRate * age;
-        if (car.mode === CarMode.Lifted) {
-            placeLifted(car, view.modeAge, shown.seed, clock, wanted);
-        } else {
-            const mid = car.yawRate * age * 0.5;
-            const c = Math.cos(mid);
-            const s = Math.sin(mid);
-            const { x, z } = car.velocity;
-            wanted.copy(car.position);
-            wanted.x += (x * c + z * s) * age;
-            wanted.z += (z * c - x * s) * age;
-            //  A lunge the last word came too early to hold.
-            const before = car.at - car.slamAt;
-            if (
-                car.slamAt >= 0 &&
-                before < slam.windUp &&
-                view.slamAge > slam.windUp &&
-                car.mode === CarMode.Ground
-            ) {
-                const push = (view.slamAge - slam.windUp) * slam.speed * car.slamSide;
-                wanted.x += Math.cos(yaw) * push;
-                wanted.z += -Math.sin(yaw) * push;
-            }
-            if (car.mode === CarMode.Air) {
-                wanted.y +=
-                    car.velocity.y * age - 0.5 * carRules.gravity * age * age;
-                wanted.y = Math.max(wanted.y, readHeight(wanted.x, wanted.z));
-            } else wanted.y = readHeight(wanted.x, wanted.z);
-        }
-        view.landedAge += seconds;
-        const wasHigh = view.position.y;
-        if (wasMode === CarMode.Lifted && car.mode === CarMode.Air && !isNew) view.rising = Math.max(0, Math.min(34, view.climb - car.velocity.y));
-        else view.rising = car.mode === CarMode.Air ? view.rising * Math.exp(-seconds * 7) : 0;
-        const hasLanded = wasMode === CarMode.Air && car.mode === CarMode.Ground && !isNew;
-        if (hasLanded) {
-            view.above = Math.max(0, wasHigh - wanted.y);
-            view.isComingDown = wasTumbling;
-        } else if (car.mode !== CarMode.Ground) {
-            view.above = 0;
-            view.isComingDown = false;
-        }
-        if (view.above > 0) {
-            view.falling += carRules.gravity * seconds;
-            view.above = Math.max(0, view.above - view.falling * seconds);
-        }
-        //  What a new word changes eases in, so no car snaps.
-        if (view.isFresh || view.wasAt.distanceToSquared(wanted) > 900) {
-            view.offset.set(0, 0, 0);
-            view.yawOffset = 0;
-            view.isFresh = false;
-        } else {
-            forward.copy(view.velocity).multiplyScalar(seconds);
-            const jumpX = view.position.x + forward.x - wanted.x;
-            const jumpZ = view.position.z + forward.z - wanted.z;
-            const jumpY = view.position.y - wanted.y;
-            //  A blow is heard of late: its two cars are not hurried to where
-            //  they are by now, or the blow would be a jump.
-            const isInBlow = Math.min(view.blowAge, view.struckAge) < 0.6;
-            const ease = Math.exp(-seconds * (isInBlow ? (view.isMine ? 7 : 2.4) : view.isMine ? 16 : 7));
-            const gap = Math.hypot(jumpX, jumpZ);
-            const keep = gap > strays * 4 ? 0 : gap > strays ? ease : Math.max(ease, 1 - (rights * seconds) / Math.max(gap, 0.001));
-            view.offset.set(jumpX * keep, 0, jumpZ * keep);
-            view.offset.y = car.mode === CarMode.Ground ? view.above : (jumpY + view.rising * seconds) * Math.exp(-seconds * (view.rising > 1 ? 5 : 9));
-            view.yawOffset =
-                turnRound(view.yaw + car.yawRate * seconds - yaw) *
-                //  Down from the wind it slews round to its new way, slowly
-                //  enough to be seen sliding.
-                Math.exp(-seconds * (view.isComingDown || view.landedAge < 1.3 ? 3.4 : view.isMine ? 20 : 9));
-        }
-        view.wasAt.copy(wanted);
-        view.position.copy(wanted).add(view.offset);
-        view.climb = (view.position.y - wasHigh) / Math.max(seconds, 0.004);
-        if (car.mode === CarMode.Air) view.falling = Math.min(26, Math.max(4, (wasHigh - view.position.y) / Math.max(seconds, 0.004)));
-        yaw += view.yawOffset;
-        view.yaw = yaw;
-        lastPose.setFromAxisAngle(up, wasYaw).invert().multiply(view.rotation);
-        poseBody(view, car, seconds);
-        const rests = carryPose(view, !isNew && wasMode !== view.mode, seconds);
-        if (view.isComingDown && view.above <= rests) {
-            view.isComingDown = false;
-            view.landedAge = 0;
-        }
-        const dx = view.position.x - shown.storm.x;
-        const dz = view.position.z - shown.storm.z;
-        view.distance = Math.sqrt(dx * dx + dz * dz);
-        shown.cars.push(view);
-        if (view.isMine) shown.mine = view;
-    });
-    for (const [entity, view] of table)
-        if (view.seenFrame !== shown.frame) table.delete(entity);
+export function finishRoomFrame(seconds: number) {
     stepContacts(shown.cars, seconds);
     joinBlows(seconds);
     partCars(shown.cars, seconds);
     stepPoints(seconds);
     if (import.meta.env?.DEV) stageDev();
+}
+
+// Local play feeds the same suspension, wheel, flight and landing animation
+// as a room snapshot, with no network prediction delay.
+type Snapshot = Omit<CarState, "position" | "velocity"> & {
+    position: Pick<Vector3, "x" | "y" | "z">;
+    velocity: Pick<Vector3, "x" | "y" | "z">;
+};
+export function placeCar(view: ShownCar, car: Snapshot, seconds: number) {
+    const now = shown.clock;
+    const clock = Math.max(0, shown.stormClock);
+    const age = Math.min(0.45, Math.max(-0.05, now - car.at));
+    const wasMode = view.mode;
+    const wasTumbling = view.isTumbling;
+    const wasYaw = view.yaw;
+    const isNew = view.isFresh;
+    view.mode = car.mode;
+    view.modeAge = now - car.modeAt;
+    view.isTumbling = car.tumbleTurns !== 0;
+    view.isRolling = car.rolls !== 0;
+    view.velocity.copy(car.velocity);
+    view.steer = car.steer;
+    view.isBoosting = car.isBoosting;
+    view.isDrifting = car.isDrifting;
+    view.loose = Math.max(0, car.loose - age);
+    view.boost = car.boost;
+    view.slamAge = car.slamAt < 0 ? 99 : now - car.slamAt;
+    view.slamSide = car.slamSide;
+    view.blowAge += seconds;
+    if (now - car.shovedAt < Math.min(0.6, view.shovedAge - 0.05)) view.blowAge = 0;
+    view.shovedAge = now - car.shovedAt;
+    view.shovedBy = car.shovedBy;
+    if (view.shovedAge < 0.2 && car.yawRate !== 0) view.shovedSide = Math.sign(car.yawRate);
+    view.yawRate = car.yawRate;
+    let yaw = car.yaw + car.yawRate * age;
+    if (car.mode === CarMode.Lifted) {
+        placeLifted(car, view.modeAge, shown.seed, clock, wanted);
+    } else {
+        const mid = car.yawRate * age * 0.5;
+        const c = Math.cos(mid);
+        const s = Math.sin(mid);
+        const { x, z } = car.velocity;
+        wanted.copy(car.position);
+        wanted.x += (x * c + z * s) * age;
+        wanted.z += (z * c - x * s) * age;
+        //  A lunge the last word came too early to hold.
+        const before = car.at - car.slamAt;
+        if (
+            car.slamAt >= 0 &&
+            before < slam.windUp &&
+            view.slamAge > slam.windUp &&
+            car.mode === CarMode.Ground
+        ) {
+            const push = (view.slamAge - slam.windUp) * slam.speed * car.slamSide;
+            wanted.x += Math.cos(yaw) * push;
+            wanted.z += -Math.sin(yaw) * push;
+        }
+        if (car.mode === CarMode.Air) {
+            wanted.y +=
+                car.velocity.y * age - 0.5 * carRules.gravity * age * age;
+            wanted.y = Math.max(wanted.y, readHeight(wanted.x, wanted.z));
+        } else wanted.y = readHeight(wanted.x, wanted.z);
+    }
+    view.landedAge += seconds;
+    const wasHigh = view.position.y;
+    if (wasMode === CarMode.Lifted && car.mode === CarMode.Air && !isNew) view.rising = Math.max(0, Math.min(34, view.climb - car.velocity.y));
+    else view.rising = car.mode === CarMode.Air ? view.rising * Math.exp(-seconds * 7) : 0;
+    const hasLanded = wasMode === CarMode.Air && car.mode === CarMode.Ground && !isNew;
+    if (hasLanded) {
+        view.above = Math.max(0, wasHigh - wanted.y);
+        view.isComingDown = wasTumbling;
+    } else if (car.mode !== CarMode.Ground) {
+        view.above = 0;
+        view.isComingDown = false;
+    }
+    if (view.above > 0) {
+        view.falling += carRules.gravity * seconds;
+        view.above = Math.max(0, view.above - view.falling * seconds);
+    }
+    //  What a new word changes eases in, so no car snaps.
+    if (view.isFresh || view.wasAt.distanceToSquared(wanted) > 900) {
+        view.offset.set(0, 0, 0);
+        view.yawOffset = 0;
+        view.isFresh = false;
+    } else {
+        forward.copy(view.velocity).multiplyScalar(seconds);
+        const jumpX = view.position.x + forward.x - wanted.x;
+        const jumpZ = view.position.z + forward.z - wanted.z;
+        const jumpY = view.position.y - wanted.y;
+        //  A blow is heard of late: its two cars are not hurried to where
+        //  they are by now, or the blow would be a jump.
+        const isInBlow = Math.min(view.blowAge, view.struckAge) < 0.6;
+        const ease = Math.exp(-seconds * (isInBlow ? (view.isMine ? 7 : 2.4) : view.isMine ? 16 : 7));
+        const gap = Math.hypot(jumpX, jumpZ);
+        const keep = gap > strays * 4 ? 0 : gap > strays ? ease : Math.max(ease, 1 - (rights * seconds) / Math.max(gap, 0.001));
+        view.offset.set(jumpX * keep, 0, jumpZ * keep);
+        view.offset.y = car.mode === CarMode.Ground ? view.above : (jumpY + view.rising * seconds) * Math.exp(-seconds * (view.rising > 1 ? 5 : 9));
+        view.yawOffset =
+            turnRound(view.yaw + car.yawRate * seconds - yaw) *
+            //  Down from the wind it slews round to its new way, slowly
+            //  enough to be seen sliding.
+            Math.exp(-seconds * (view.isComingDown || view.landedAge < 1.3 ? 3.4 : view.isMine ? 20 : 9));
+    }
+    view.wasAt.copy(wanted);
+    view.position.copy(wanted).add(view.offset);
+    view.climb = (view.position.y - wasHigh) / Math.max(seconds, 0.004);
+    if (car.mode === CarMode.Air) view.falling = Math.min(26, Math.max(4, (wasHigh - view.position.y) / Math.max(seconds, 0.004)));
+    yaw += view.yawOffset;
+    view.yaw = yaw;
+    lastPose.setFromAxisAngle(up, wasYaw).invert().multiply(view.rotation);
+    poseBody(view, car, seconds);
+    const rests = carryPose(view, !isNew && wasMode !== view.mode, seconds);
+    if (view.isComingDown && view.above <= rests) {
+        view.isComingDown = false;
+        view.landedAge = 0;
+    }
+    const dx = view.position.x - shown.storm.x;
+    const dz = view.position.z - shown.storm.z;
+    view.distance = Math.sqrt(dx * dx + dz * dz);
+    shown.cars.push(view);
+    if (view.isMine) shown.mine = view;
 }
 
 /** The fastest a car is moved, m/s, beside its own way: to where late news puts

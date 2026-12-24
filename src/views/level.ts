@@ -1,3 +1,5 @@
+import { high } from "./detail";
+export { drawing } from "./detail";
 import { QualityLevel } from "@spawnite/engine";
 import type { CarsLevel } from "./car/carsView";
 
@@ -42,7 +44,7 @@ export interface Level {
 
 /** What a film is drawn at: past what a card holds at 60 pictures a second. */
 export const film: Level = { storm: [110, 36], sky: 0.75, skyRatio: 4, isCoarse: false, sunMap: 8192, plants: 1, whole: 2.6, bits: 1, hasFineGround: true, clods: 1, thick: 1, cars: "film", isBare: false, view: Infinity };
-const high: Level = { storm: [60, 20], sky: 0.5, skyRatio: 1.5, isCoarse: false, sunMap: 2048, plants: 1, whole: 1, bits: 1, hasFineGround: true, clods: 1, thick: 1, cars: "whole", isBare: false, view: Infinity };
+
 const levels: Partial<Record<QualityLevel, Level>> = {
     [QualityLevel.Minimum]: { storm: [15, 6], sky: 0.3, skyRatio: 1.25, isCoarse: true, sunMap: 1024, plants: 1, whole: 0.2, bits: 0.2, hasFineGround: false, clods: 0, thick: 1.8, cars: "bare", isBare: true, view: 620 },
     [QualityLevel.Low]: { storm: [32, 11], sky: 0.32, skyRatio: 1.25, isCoarse: true, sunMap: 1024, plants: 0.55, whole: 0.6, bits: 0.6, hasFineGround: true, clods: 0.3, thick: 1, cars: "plain", isBare: false, view: Infinity },
@@ -54,9 +56,6 @@ const levels: Partial<Record<QualityLevel, Level>> = {
 export const thinned = (level: Level): Level => ({ ...level, storm: [12, 5], sky: level.sky * 0.85, view: 440, plants: 0.55, whole: 0.14, bits: 0.12, thick: 3 });
 
 export const readLevel = (level: QualityLevel): Level => levels[level] ?? high;
-
-/** What the picture is drawn with now, for what stands over it. */
-export const drawing = { isBare: false };
 
 /** The levels from the plainest to the finest. */
 export const rungs = [QualityLevel.Minimum, QualityLevel.Low, QualityLevel.Medium, QualityLevel.High] as const;

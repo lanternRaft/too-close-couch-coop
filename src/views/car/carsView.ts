@@ -1,3 +1,11 @@
+import wagon_bin from "./model/wagon.bin?url";
+import wagon_png from "./model/wagon.png?url";
+import pickup_bin from "./model/pickup.bin?url";
+import pickup_png from "./model/pickup.png?url";
+import hatch_bin from "./model/hatch.bin?url";
+import hatch_png from "./model/hatch.png?url";
+import plain_bin from "./model/plain.bin?url";
+import wheel_bin from "./model/wheel.bin?url";
 import {
     CanvasTexture,
     Color,
@@ -173,18 +181,18 @@ function makeWords(isBare: boolean) {
 /** The bodies, and where each wears its number, plate and name (carSkin.ts). */
 const bodies = {
     wagon: {
-        model: new URL("./model/wagon.bin", import.meta.url).href,
-        lines: new URL("./model/wagon.png", import.meta.url).href,
+        model: wagon_bin,
+        lines: wagon_png,
         fit: { number: [-0.2, 0.862, 0.4], gate: [0, 0], plate: 0.828, out: [1.7, 9], name: [1.505, 0.46], wipers: { front: [[-0.5, 1.08, 0.46], [0.12, 1.08, 0.46]], rear: [0.05, 1.115, 0.42] } } as Fit,
     },
     pickup: {
-        model: new URL("./model/pickup.bin", import.meta.url).href,
-        lines: new URL("./model/pickup.png", import.meta.url).href,
+        model: pickup_bin,
+        lines: pickup_png,
         fit: { number: [-0.05, 0.8, 0.48], gate: [0.825, 0.4], plate: 0.535, out: [1.72, 0.76], name: [1.52, 0.42], wipers: { front: [[-0.5, 1.09, 0.46], [0.12, 1.09, 0.46]], rear: [0, -9, 0] } } as Fit,
     },
     hatch: {
-        model: new URL("./model/hatch.bin", import.meta.url).href,
-        lines: new URL("./model/hatch.png", import.meta.url).href,
+        model: hatch_bin,
+        lines: hatch_png,
         fit: { number: [-0.08, 0.86, 0.42], gate: [0, 0], plate: 0.852, out: [1.57, 9], name: [1.395, 0.4], wipers: { front: [[-0.5, 1.05, 0.4], [0.1, 1.05, 0.4]], rear: [0, 1.08, 0.34] } } as Fit,
     },
 };
@@ -574,8 +582,8 @@ export function createCars(isBare: boolean) {
     //  The first pictures draw each body both ways from an empty row, as
     //  nothing at all, so no shader is still being made when it is needed.
     const spare = most - 1;
-    const plain = isBare ? loadPlain(new URL("./model/plain.bin", import.meta.url).href) : undefined;
-    const rubber = loadModel(new URL("./model/wheel.bin", import.meta.url).href);
+    const plain = isBare ? loadPlain(plain_bin) : undefined;
+    const rubber = loadModel(wheel_bin);
     const lamp = isBare ? makeLampGlow() : undefined;
     if (lamp) group.add(lamp.mesh);
     carsReady = Promise.all([

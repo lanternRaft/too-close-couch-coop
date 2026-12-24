@@ -1,7 +1,7 @@
 import { CarMode, makeCarState, stepCar, windRadius, type Controls } from "../car/drive";
 import { makeStormMoment, readStorm } from "../storm/path";
-import { readPace } from "../round/pace";
-export const duration = 180;
+import { readPace, stormSeconds } from "../round/pace";
+export const duration = stormSeconds;
 export class Crew {
     ids: number[] = [];
     get missing() {

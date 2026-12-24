@@ -27,7 +27,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { Crop, makePlot, readPlot } from "../../world/fields";
 import { isOnRoad, readHeight } from "../../world/land";
 import { readAir, readPlainAir, withAir } from "../air";
-import { drawing } from "../level";
+import { drawing } from "../detail";
 import { plainNodes, plainShape } from "../plainly";
 import { loadGrime } from "../car/carModel";
 import { stormUniforms } from "../storm/atmosphere";

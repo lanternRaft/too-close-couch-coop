@@ -1,15 +1,25 @@
 import { build } from "vite";
 import { copyFile, chmod } from "node:fs/promises";
 const outDir = "dist/deck";
-await build({
-    configFile: false,
-    publicDir: false,
-    build: {
-        outDir,
-        emptyOutDir: true,
-        lib: { entry: "src/couch/main.ts", name: "TooClose", formats: ["iife"], fileName: () => "game.js" },
-    },
-});
+for (const [entry, name] of [
+    ["main", "game"],
+    ["pane", "storm"],
+])
+    await build({
+        mode: "deck",
+        configFile: false,
+        publicDir: false,
+        build: {
+            outDir,
+            emptyOutDir: entry === "main",
+            lib: {
+                entry: `src/couch/${entry}.ts`,
+                name: "TooClose",
+                formats: ["iife"],
+                fileName: () => name + ".js",
+            },
+        },
+    });
 await copyFile("src/couch/index.html", outDir + "/index.html");
 await copyFile("store/capture.jpg", outDir + "/cover.jpg");
 await copyFile("LICENSE", outDir + "/LICENSE");

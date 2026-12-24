@@ -1,3 +1,4 @@
+import grime_webp from "./model/grime.webp?url";
 import { isPhone } from "../phone";
 import { forFilm } from "../film";
 import {
@@ -81,7 +82,7 @@ export function loadSheet(address: string, isTiled = false): Texture {
 }
 
 /** The dirt that cars, ruts and spray are drawn with. */
-export const loadGrime = () => loadSheet(isPhone ? `${import.meta.env.BASE_URL}assets/grime-small.webp` : new URL("./model/grime.webp", import.meta.url).href, true);
+export const loadGrime = () => loadSheet(isPhone ? `${import.meta.env.BASE_URL}assets/grime-small.webp` : grime_webp, true);
 
 /** The plainest level's shapes of the bodies `loadModel` read: fewer triangles over the same
  *  corners, by body and then by mesh and nearness, such as "skin.small" (tools/plainCars.mjs). */

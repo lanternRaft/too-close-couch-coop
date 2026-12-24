@@ -48,3 +48,25 @@ it("orbits relative to the moving funnel and stays outside it", () => {
         expect(y).toBeGreaterThan(10);
     }
 });
+
+it("feeds the original view with all cars, a single local driver and a shared funnel", async () => {
+    const { sync } = await import("../src/couch/sync");
+    const { shown } = await import("../src/views/scene");
+    const round = new Round(3, 101);
+    const paint = [3, 9, 8, 7];
+    sync(round, 2, paint);
+    expect(shown.cars).toHaveLength(3);
+    expect(shown.mine).toBe(shown.cars[2]);
+    expect(shown.mine?.paint).toBe(paint[2]);
+    for (let i = 0; i < 90; i++) {
+        round.tick(round.cars.map(() => controls(0.3, [0, 0, 0, 0, 0, 0, 0, 1])));
+        sync(round, 2, paint);
+    }
+    expect(shown.storm).toEqual(round.storm);
+    expect(shown.mine!.position.distanceTo(round.cars[2].position)).toBeLessThan(0.2);
+    expect(shown.mine!.wheelTurn).toBeGreaterThan(0);
+    expect(shown.mine!.rotation.length()).toBeCloseTo(1);
+    sync(round, 3, paint);
+    expect(shown.mine).toBeUndefined();
+    expect(shown.cars).toHaveLength(3);
+});

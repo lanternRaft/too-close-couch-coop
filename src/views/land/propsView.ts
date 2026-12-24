@@ -1,7 +1,7 @@
 import { isSeen, sight } from "../sight";
 import { often, sendPart } from "../effects/send";
 import { BufferGeometry, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, LineBasicNodeMaterial, LineSegments, Mesh, type MeshStandardNodeMaterial, type PerspectiveCamera } from "three/webgpu";
-import { stormSeconds } from "../../round/roundRecord";
+import { stormSeconds } from "../../round/pace";
 import { CarMode } from "../../car/drive";
 import { readHeight } from "../../world/land";
 import { PropKind, props, readBreakTimes, Tree, visitProps } from "../../world/props";

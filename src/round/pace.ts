@@ -1,3 +1,11 @@
+export enum RoundPhase {
+    /** The cars wait on the road, engines on. */
+    Ready = "ready",
+    Storm = "storm",
+    Over = "over",
+}
+
+export const stormSeconds = 180;
 /** What a second as the closest car is worth, at the least. */
 export const pointsPerSecond = 50;
 /** The nearer the funnel, the more a reading pays: metres, and times how

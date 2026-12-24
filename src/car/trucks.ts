@@ -1,3 +1,5 @@
+import { hornRest } from "./horn";
+export { isSamePress } from "./horn";
 import {
     createQuery,
     defineCommand,
@@ -22,8 +24,6 @@ import { LateTrait } from "./cars";
 import { driving } from "./inputs";
 import { paints } from "../views/car/paints";
 
-/** Seconds between two sounds of one horn. */
-const hornRest = 0.33;
 /** The most seconds one press sounds. */
 export const hornMost = 6;
 /** Seconds until a computer driver's horn answers a person's. */
@@ -39,10 +39,6 @@ interface Truck {
 }
 
 const horns = createQuery(HornTrait, StandingTrait);
-
-/** Whether two starts of one horn are one press, which the room heard a moment
- *  after the driver's page did: two presses are never this close. */
-export const isSamePress = (one: number, other: number) => Math.abs(one - other) < hornRest - 0.01;
 
 const isLinedUp = (world: World) => (findRound(world)?.get(RoundTrait)?.line ?? Line.Off) !== Line.Off;
 

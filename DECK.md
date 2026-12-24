@@ -4,6 +4,8 @@ With three drivers, the lower-right screen becomes a live cinematic view of the 
 
 An offline split-screen edition for one to four drivers. Everyone contributes to the same target. Drive within 92 metres of the tornado to earn 50 points per second on the ground. Get within 36 m for double points or 28 m for triple. Inside 22 m the storm grabs your truck. Hold boost to escape. Combine 4,500 points per player over three minutes to win. The arrow points toward the storm. Teammates can pass through each other.
 
+The game uses the original High graphics preset at the display resolution. Keep storm.js alongside game.js and index.html. The first chase loads the storm shaders for each view.
+
 ## Install on Steam Deck
 
 1. In Desktop Mode, install Google Chrome or Chromium from Discover. Extract the entire game folder under Downloads or Games in your home folder. No Node installation or room server is needed.
@@ -11,7 +13,7 @@ An offline split-screen edition for one to four drivers. Everyone contributes to
 3. In Gaming Mode, pair each DualSense in Settings → Bluetooth. Hold Create and PS together until the lights flash, then choose Wireless Controller. USB works too. Use the Gamepad layout in Steam Input for each player. The built-in Deck controls can take a seat.
 4. Launch the game and press Cross on each controller in seat order. Press Options on a joined controller to start. To quit use Steam → Exit game.
 
-The launcher starts Chromium in kiosk mode with a separate profile and grants the browser access to input devices, udev and the game directory for that launch. You can also open index.html directly in a WebGL 2 browser. If a controller doesn't appear, press a face button with the window focused and verify Steam sees a separate gamepad for each player. If four external controllers are connected, put them ahead of the Deck controls in Steam's Reorder Controllers menu.
+The launcher starts Chromium in kiosk mode with a separate profile and grants the browser access to input devices, udev and the game directory for that launch. You can also open index.html directly in a WebGPU or WebGL 2 browser. If a controller doesn't appear, press a face button with the window focused and verify Steam sees a separate gamepad for each player. If four external controllers are connected, put them ahead of the Deck controls in Steam's Reorder Controllers menu.
 
 | Action | DualSense | Deck | Keyboard |
 |---|---|---|---|

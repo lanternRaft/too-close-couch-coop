@@ -1,3 +1,4 @@
+import { stepShown } from "../src/views/roomShown";
 // @vitest-environment node
 import { appendFileSync } from "node:fs";
 import { holdInput, requirePlayerId, sendCommand } from "@spawnite/engine/core";
@@ -9,7 +10,7 @@ import { CarMode } from "../src/car/drive";
 import { driving } from "../src/car/inputs";
 import { game } from "../src/game";
 import { rounds } from "../src/round/rounds";
-import { shown, stepShown } from "../src/views/scene";
+import { shown } from "../src/views/scene";
 
 interface Stand { x: number; y: number; z: number; yaw: number; mode: number; key: unknown }
 
