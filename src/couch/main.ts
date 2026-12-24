@@ -29,6 +29,7 @@ addEventListener("keydown", (e) => {
         if (!diagnostics.dialog.open) openDiagnostics();
         return;
     }
+    if (e.code === "Enter" && e.target instanceof HTMLButtonElement) return;
     if (!diagnostics.dialog.open) keys.add(e.code);
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
@@ -45,6 +46,27 @@ let round: Round | undefined;
 let paused = false;
 let loading = false;
 const screens = new Screens();
+const graphics = document.querySelector<HTMLButtonElement>("#graphics")!;
+function showGraphics() {
+    graphics.textContent = screens.performanceMode ? "Graphics · Performance" : "Graphics · High";
+    graphics.setAttribute("aria-pressed", String(screens.performanceMode));
+}
+try {
+    screens.performanceMode = localStorage.getItem("couch.performance") === "1";
+} catch {
+    // The local file launcher may have storage disabled.
+}
+showGraphics();
+graphics.onclick = () => {
+    screens.performanceMode = !screens.performanceMode;
+    showGraphics();
+    graphics.blur();
+    try {
+        localStorage.setItem("couch.performance", screens.performanceMode ? "1" : "0");
+    } catch {
+        // Keep this session's selection.
+    }
+};
 const diagnostics = createDiagnostics(screens);
 const diagnose = document.querySelector<HTMLButtonElement>("#diagnose")!;
 function openDiagnostics() {
@@ -61,7 +83,7 @@ const keyboard = -2;
 const previous = new Map<number, number[]>();
 
 function panels() {
-    diagnose.disabled = loading;
+    graphics.disabled = diagnose.disabled = loading;
     menu.hidden = !!round && !paused && !round.done;
     hud.hidden = !menu.hidden;
     fpsState.textContent = displayFps ? "On" : "Off";
@@ -150,7 +172,7 @@ function launch() {
             '<section class="storm-cam" aria-label="Tornado camera"><span>STORM CAM</span></section>',
         );
     }
-    loading = diagnose.disabled = true;
+    loading = graphics.disabled = diagnose.disabled = true;
     action.textContent = "Loading storm and vehicle shaders…";
     screens
         .prepare(round)

@@ -279,7 +279,7 @@ const makeGrain = (isBare: boolean) => Fn(([shown]: [any]) => {
  *  picture. */
 export function createStorm(isBare: boolean) {
     const group = new Group();
-    const sky = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, depthTest: isBare });
+    const sky = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, depthTest: true });
     //  Past the land's end, under the horizon, the sky alone: the funnel is
     //  laid over it as over the land.
     const skyward = readWay();
@@ -288,24 +288,25 @@ export function createStorm(isBare: boolean) {
     const readPicture = () => readSoftly(isBare);
     const domed = readPicture().toVar();
     const isWhole = max(smoothstep(0, 0.14, skyward.y), smoothstep(0.04, 0, domed.a));
-    sky.colorNode = isBare
-        ? Fn(() => {
-              //  Only a band over the horizon shows the plain sky at all.
-              const share = select(skyward.y.lessThan(0), float(0), isWhole).toVar() as any;
-              const seen = domed.rgb.toVar() as any;
-              If(share.lessThan(1), () => {
-                  seen.assign(mix(skyBehind(skyward), seen, share));
-              });
-              return seen;
-          })()
-        : select(skyward.y.lessThan(0), skyBehind(skyward), mix(skyBehind(skyward), domed.rgb, isWhole));
+    sky.colorNode = Fn(() => {
+        // Only a band over the horizon needs the analytic sky behind the volume.
+        const share = select(skyward.y.lessThan(0), float(0), isWhole).toVar() as any;
+        const seen = domed.rgb.toVar() as any;
+        If(share.lessThan(1), () => {
+            seen.assign(mix(skyBehind(skyward), seen, share));
+        });
+        return seen;
+    })();
     sky.fog = false;
     const dome = new Mesh(new SphereGeometry(5000, 24, 12), sky);
-    //  Bare, last of all that is solid: only what nothing stands before is worked out.
-    dome.renderOrder = isBare ? 60 : -100;
+    // Fill the sky after opaque geometry so early depth testing rejects hidden pixels.
+    dome.renderOrder = 60;
     dome.frustumCulled = false;
     const front = new MeshBasicNodeMaterial({ side: BackSide, transparent: true, depthWrite: false });
     const seen = readPicture().toVar();
+    // With zero coverage the entire transparent pass, including its depth walk,
+    // contributes nothing. Keep even the faintest nonzero wisps.
+    if (!isBare) front.maskNode = seen.a.greaterThan(0);
     //  Below the horizon the picture holds the open sky behind the funnel too,
     //  where the land stands: what is laid over the land is the funnel alone.
     const way = readWay();
@@ -351,6 +352,7 @@ export function createStorm(isBare: boolean) {
     let wasZ = 0;
     return {
         object: group,
+        veil,
         update(camera: PerspectiveCamera) {
             const { storm } = shown;
             u.seconds.value = shown.clock % 4000;

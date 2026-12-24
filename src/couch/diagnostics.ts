@@ -51,6 +51,7 @@ export function createDiagnostics(screens: Screens) {
     let sample = measureFrames();
     let size = "";
     let panes: string[] = [];
+    let performancePanes: string[] = [];
 
     for (const trial of trials) {
         const row = document.createElement("button");
@@ -62,6 +63,7 @@ export function createDiagnostics(screens: Screens) {
 
     function reset() {
         results.clear();
+        performancePanes = [];
         for (const row of rows.values()) row.querySelector("output")!.textContent = "Test";
         fallback.hidden = true;
         copy.textContent = "Copy report";
@@ -116,14 +118,15 @@ export function createDiagnostics(screens: Screens) {
 
     function report() {
         return [
-            "Too Close · High · fixed camera · wall-clock frame intervals",
+            "Too Close · High v2 · fixed camera · wall-clock frame intervals",
             ...(details ? [details] : []),
             "User agent · " + navigator.userAgent,
             `Logical CPUs ${navigator.hardwareConcurrency || "unknown"} · WebGL GPU ${gpu}`,
             results.size ? size : resolution(),
             `${scene?.cars.length} driver(s) · ${preview ? "lobby test" : "paused chase"} · seed ${scene?.seed} · ${scene?.seconds.toFixed(1)} s`,
-            ...(panes.length ? panes.map((pane, i) => `Camera ${i + 1} at baseline · ${pane}`) :
+            ...(panes.length ? panes.map((pane, i) => `Camera ${i + 1} at ${results.has("baseline") ? "baseline" : "opening"} · ${pane}`) :
                 ["Renderer not measured yet. Run a test for the active backend and canvas size."]),
+            ...performancePanes.map((pane, i) => `Camera ${i + 1} in Performance · ${pane}`),
             ...Array.from(results, ([trial, result]) =>
                 cases[trial] + " · " + formatResult(result, trial === "baseline" ? undefined : results.get("baseline")?.ms)
                 + " · " + result.frames + " intervals"),
@@ -189,6 +192,7 @@ export function createDiagnostics(screens: Screens) {
             const row = rows.get(trial)!;
             if (!row.classList.contains("active")) {
                 row.classList.add("active");
+                row.scrollIntoView?.({ block: "nearest" });
                 status.textContent = `Testing ${cases[trial]} · ${queue.length} remaining`;
             }
             try {
@@ -196,6 +200,7 @@ export function createDiagnostics(screens: Screens) {
                 const result = sample(now);
                 if (!result) return;
                 if (trial === "baseline") panes = screens.describe();
+                if (trial === "performance") performancePanes = screens.describe();
                 results.set(trial, result);
                 copy.textContent = "Copy report";
                 fallback.hidden = true;

@@ -1,3 +1,5 @@
+import { profileFor, ratioFor } from "./profiles";
+import { setStormDetail } from "../views/storm/atmosphere";
 import { stage, type Part } from "../views/stage";
 import type { Trial } from "./measure";
 import { sync } from "./sync";
@@ -56,8 +58,17 @@ export async function createPane() {
     pipeline.outputNode = vec4(graded.mul(corners.mul(vignette.darkness).oneMinus()), 1);
     let width = 0,
         height = 0;
-    function draw(round: Round, seat: number, paint: number[], trial?: Trial) {
-        const ratio = devicePixelRatio * (trial === "half" ? 0.5 : 1);
+    let current = high;
+    function draw(round: Round, seat: number, paint: number[], trial?: Trial, performanceMode = false) {
+        // A benchmark always starts from High, independent of the gameplay setting.
+        const mode = trial ?? (performanceMode ? "performance" : undefined);
+        const level = profileFor(mode);
+        if (level !== current) {
+            setStormDetail(level.storm);
+            scene.land.setFine(level.hasFineGround);
+            current = level;
+        }
+        const ratio = ratioFor(mode, devicePixelRatio);
         if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
         if (width !== innerWidth || height !== innerHeight) {
             width = innerWidth;
@@ -79,10 +90,11 @@ export async function createPane() {
             camera.updateProjectionMatrix();
             camera.updateMatrixWorld();
         }
-        stage.isSkyOff = trial === "storm";
+        stage.isSkyOff = trial === "storm" || trial === "volume";
+        scene.storm.veil.visible = trial !== "veil";
         stage.isGrassOff = trial === "grass";
         scene.sun.shadow.autoUpdate = trial !== "shadows";
-        drawScene(scene, high, camera, renderer, { width, height });
+        drawScene(scene, level, camera, renderer, { width, height });
 
         // Some effects manage visibility themselves. Restore their state after the draw.
         const hidden = trial && stage.parts?.[trial as Part]?.filter((part) => part.visible);
@@ -102,7 +114,9 @@ export async function createPane() {
         const info = backend.device?.adapterInfo;
         const adapter = [info?.vendor, info?.architecture, info?.description].filter(Boolean).join(" ");
         const { width, height } = renderer.domElement;
-        return [backend.isWebGPUBackend ? "WebGPU" : "WebGL 2", adapter, width + " × " + height + " px"].filter(Boolean).join(" · ");
+        const scale = Math.min(renderer.getPixelRatio(), current.skyRatio) * current.sky;
+        const volume = Math.max(8, Math.round(innerWidth * scale)) + " × " + Math.max(8, Math.round(innerHeight * scale));
+        return [backend.isWebGPUBackend ? "WebGPU" : "WebGL 2", adapter, width + " × " + height + " px", "storm " + volume + " px", current.storm.join("/") + " steps"].filter(Boolean).join(" · ");
     }
     return { draw, describe };
 }

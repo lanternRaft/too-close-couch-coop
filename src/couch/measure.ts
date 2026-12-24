@@ -3,15 +3,22 @@ import type { Part } from "../views/stage";
 export const cases = {
     baseline: "High · baseline",
     storm: "Storm & sky off",
+    volume: "Storm volume frozen",
+    funnel: "Funnel march off",
+    ceiling: "Cloud march off",
+    veil: "Funnel overlay off",
+    land: "Terrain off",
+    groundDetail: "Fine ground detail off",
     grass: "Vegetation off",
     shadows: "Shadow updates frozen",
     post: "Post-processing off",
     props: "Buildings & trees off",
     bits: "Debris & particles off",
-    land: "Terrain off",
     cars: "Vehicles off",
     half: "Half resolution",
-} satisfies Record<Part | "baseline" | "shadows" | "post" | "half", string>;
+    performance: "Performance preset",
+    repeat: "High · repeat",
+} satisfies Record<Part, string> & Record<string, string>;
 
 export type Trial = keyof typeof cases;
 export type Result = { ms: number; frames: number };

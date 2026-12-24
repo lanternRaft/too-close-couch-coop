@@ -41,15 +41,18 @@ it("runs one variant per comparison and supports both clipboard and manual copy"
         button("#run").click();
         await vi.waitFor(() => expect(button("#run").disabled).toBe(false));
         expect(prepare.mock.calls[0][0].cars).toHaveLength(1);
-        for (let time = 0; time <= 32000; time += 50) menu.frame(time);
+        for (let time = 0; time <= 56000; time += 50) menu.frame(time);
         expect([...new Set(draw.mock.calls.map(([, test]) => test))]).toEqual([
-            "baseline", "storm", "grass", "shadows", "post", "props", "bits", "land", "cars", "half",
+            "baseline", "storm", "volume", "funnel", "ceiling", "veil", "land", "groundDetail",
+            "grass", "shadows", "post", "props", "bits", "cars", "half", "performance", "repeat",
         ]);
         button("#copy").click();
         await vi.waitFor(() => expect(document.querySelector("textarea")!.hidden).toBe(false));
         const text = document.querySelector("textarea")!.value;
         expect(text).toContain("WebGPU · 2560 × 1600 px");
         expect(text).toContain("pixel ratio");
+        expect(text).toContain("Funnel march off");
+        expect(text).toContain("High · repeat");
         expect(text).toContain(navigator.userAgent);
         expect(text).toContain("Vegetation off · 20.0 FPS · 50.0 ms");
         button("#copy").click();

@@ -43,6 +43,7 @@ async function loadPane([left, bottom, width, height]: readonly number[], seat: 
 }
 
 export class Screens {
+    performanceMode = false;
     private generation = 0;
     private panes: Awaited<ReturnType<typeof loadPane>>[] = [];
     async prepare(round: Round) {
@@ -57,7 +58,7 @@ export class Screens {
         return this.panes.map(({ describe }) => describe());
     }
     draw(round: Round, trial?: Trial) {
-        this.panes.forEach(({ draw }, seat) => draw(round, seat, paint, trial));
+        this.panes.forEach(({ draw }, seat) => draw(round, seat, paint, trial, this.performanceMode));
     }
     clear() {
         this.generation++;

@@ -177,14 +177,12 @@ export const readRadius = /*@__PURE__*/ Fn(([h]: [any]) => {
 
 /** Density of the funnel at p: x its cloud, y its dust, z how deep inside
  *  the wall it is. Bare, half of its eight looks at the noise stand for two. */
-const makeFunnel = (isBare: boolean) => Fn(([p]: [any]) => {
+const makeFunnel = (isBare: boolean, depthOnly = false) => Fn(([p, off, r]: [any, any, any]) => {
     const noise = readStormNoise();
     const h = p.y;
     //  Read at a level of its own: beside a jittered march the card's guess is
     //  its blurriest, and the wall turns to haze.
     const level = clamp(length(p.sub(u.eye)).div(170), 0, 2);
-    const off = vec2(p.x, p.z).sub(readAxis(h)).toVar();
-    const r = length(off).toVar();
     const angle = atan(off.y, off.x).div(tau);
     const t = u.seconds;
     //  Two shells of streaks that climb as they turn, the fine one faster.
@@ -216,6 +214,9 @@ const makeFunnel = (isBare: boolean) => Fn(([p]: [any]) => {
     //  At the foot it flares into a collar of torn earth, all lumps.
     const collar = exp(max(h, 0).div(-6.8)).mul(u.foot.z).toVar();
     const depth = radius.sub(r).add(collar.mul(8.5)).add(ragged.mul(rough.add(collar.mul(13))));
+    // The short lighting probe only measures the change in depth. Stop before
+    // sampling cloud breakup and dust or computing density.
+    if (depthOnly) return vec4(0, 0, depth, 0);
     //  Down where the cars are its face is a wall. Higher up it frays: thin
     //  first, in the strands of the finest streaks, and solid only well in.
     const fray = clamp(h.sub(26).div(60), 0, 1).toVar();
@@ -235,27 +236,30 @@ const makeFunnel = (isBare: boolean) => Fn(([p]: [any]) => {
         .mul(smoothstep(2, 14, h))
         .mul(u.veil);
     //  The skirt: dust thrown out at the foot, thick low down, in curls.
-    const curl = texture3D(
-        noise,
-        vec3(angle.mul(4).sub(t.mul(0.8)).add(r.div(60)), h.div(38).sub(t.mul(0.22)), r.div(42).sub(t.mul(0.1))),
-        level,
-    );
-    const curl2 = isBare ? curl : texture3D(
-        noise,
-        vec3(angle.mul(9).sub(t.mul(1.7)).add(r.div(21)), h.div(15).sub(t.mul(0.6)), r.div(16).sub(t.mul(0.25))),
-        level,
-    );
-    const roll = curl.r.mul(0.58).add(curl2.r.mul(0.42)).toVar();
-    //  From far off it stands in a wide low bank of what it tears up. Beside
-    //  it that bank would hide the cars, so it thins as the eye comes near.
     const far = smoothstep(45, 130, length(vec2(u.foot.x, u.foot.y).sub(vec2(u.eye.x, u.eye.z)))) as any;
-    const reach = float(27).add(far.mul(20)).add(roll.sub(0.5).mul(mix(float(26), float(46), far))).add(h.mul(0.3));
-    const dust = smoothstep(reach, reach.sub(17), r)
-        .mul(mix(float(1.25), float(2.4), far))
-        .mul(exp(h.div(mix(float(-4.6), float(-11), far)).mul(mix(float(1.8), float(0.7), roll))))
-        .mul(smoothstep(0.3, 0.56, roll))
-        .mul(smoothstep(46, 22, h))
-        .mul(u.foot.z);
+    // The largest possible curl is 1. That puts the outer edge at
+    // 27 + 20*far + (26 + 20*far)/2 + 0.3*h. Above 46 m dust fades to zero.
+    const dust = float(0).toVar();
+    If(h.lessThan(46).and(r.lessThan(far.mul(30).add(40.01).add(h.mul(0.3)))), () => {
+        const curl = texture3D(
+            noise,
+            vec3(angle.mul(4).sub(t.mul(0.8)).add(r.div(60)), h.div(38).sub(t.mul(0.22)), r.div(42).sub(t.mul(0.1))),
+            level,
+        );
+        const curl2 = isBare ? curl : texture3D(
+            noise,
+            vec3(angle.mul(9).sub(t.mul(1.7)).add(r.div(21)), h.div(15).sub(t.mul(0.6)), r.div(16).sub(t.mul(0.25))),
+            level,
+        );
+        const roll = curl.r.mul(0.58).add(curl2.r.mul(0.42)).toVar();
+        const reach = float(27).add(far.mul(20)).add(roll.sub(0.5).mul(mix(float(26), float(46), far))).add(h.mul(0.3));
+        dust.assign(smoothstep(reach, reach.sub(17), r)
+            .mul(mix(float(1.25), float(2.4), far))
+            .mul(exp(h.div(mix(float(-4.6), float(-11), far)).mul(mix(float(1.8), float(0.7), roll))))
+            .mul(smoothstep(0.3, 0.56, roll))
+            .mul(smoothstep(46, 22, h))
+            .mul(u.foot.z));
+    });
     //  The streaks' own light and dark, which the eye reads the turn by.
     //  Up in the cloud they part into lumps, or they would ring it like a bowl.
     const wound = a.r.mul(0.42).add(b.r.mul(0.34)).add(c.r.mul(0.14)).add(e.r.mul(0.1)) as any;
@@ -318,8 +322,35 @@ const soften = /*@__PURE__*/ Fn(() => {
     return at(-0.5, -0.5).add(at(0.5, -0.5)).add(at(-0.5, 0.5)).add(at(0.5, 0.5)).mul(0.25);
 });
 
+// In the low part of the column even the most displaced strand cannot
+// reach beyond the dust skirt plus a short margin. Only skip a sample
+// when its depth would also clamp to the same full stride.
+const readMarchSample = (read: ReturnType<typeof makeFunnel>) => Fn(([p, arm, stride]: [any, any, any]) => {
+    const r = length(arm).toVar();
+    const h = p.y;
+    const far = smoothstep(45, 130, length(u.foot.xy.sub(u.eye.xz)));
+    const dustEdge = far.mul(30).add(40.01).add(h.mul(0.3));
+    // Maximum ragged displacement is 0.5 * (1.3 + 0.75 + 0.5 + 0.42).
+    const collar = exp(max(h, 0).div(-6.8)).mul(u.foot.z);
+    const rough = mix(float(4.2), float(38), pow(clamp(h.div(cloudBase), 0, 1), 1.7));
+    const outer = readRadius(h).add(collar.mul(8.5)).add(rough.add(collar.mul(13)).mul(1.486));
+    const vapor = smoothstep(46, cloudBase, h).mul(35).add(5.01);
+    const edge = outer.add(max(vapor, stride.mul(2)));
+    const result = vec4(0, 0, -10000, 0).toVar();
+    If(r.lessThanEqual(edge).or(h.lessThan(46).and(r.lessThan(dustEdge))), () => {
+        result.assign(read(p, arm, r));
+    });
+    return result;
+});
+
 const drawSky = (isBare: boolean) => Fn(() => {
     const [readFunnel, readCeiling, readOpenSky] = [makeFunnel(isBare), makeCeiling(isBare), makeOpenSky(isBare)];
+    const readDepth = makeFunnel(isBare, true);
+    const sample = readMarchSample(readFunnel);
+    const probe = (at: any, read: typeof readFunnel) => {
+        const arm = at.xz.sub(readAxis(at.y)).toVar();
+        return read(at, arm, length(arm));
+    };
     const ndc = vec2(screenUV.x, screenUV.y.oneMinus()).mul(2).sub(1);
     const far = u.unproject.mul(vec4(ndc.x, ndc.y, 0.5, 1));
     const rd = normalize(far.xyz.div(far.w).sub(u.eye)).toVar();
@@ -369,7 +400,7 @@ const drawSky = (isBare: boolean) => Fn(() => {
     If(rd.y.greaterThan(0.0001), () => {
         leave.assign(min(leave, float(cloudBase + 50).sub(ro.y).div(rd.y)));
     });
-    If(miss.lessThan(bound).and(leave.greaterThan(enter)), () => {
+    If(marchSteps.greaterThan(0).and(miss.lessThan(bound)).and(leave.greaterThan(enter)), () => {
         const stepLength = leave.sub(enter).div(marchSteps);
         //  Long strides through clear air, short ones at the wall, so the ray
         //  finds its face and its lumps stay hard beside the car.
@@ -377,7 +408,8 @@ const drawSky = (isBare: boolean) => Fn(() => {
         const at = enter.add(stepLength.mul(jitter)).toVar();
         Loop({ start: 0, end: marchSteps as any, type: "int", condition: "<" }, () => {
             const p = ro.add(rd.mul(at)).toVar();
-            const d = readFunnel(p).toVar();
+            const arm = p.xz.sub(readAxis(p.y)).toVar();
+            const d = sample(p, arm, stepLength).toVar();
             const density = d.x.mul(1.1).add(d.y.mul(0.17)).toVar();
             //  With few steps each must be longer, or a ray ends before the wall is shut.
             const least = isBare ? max(float(1.2), at.mul(0.022)) : max(float(0.5), at.mul(0.011));
@@ -385,15 +417,14 @@ const drawSky = (isBare: boolean) => Fn(() => {
             If(density.greaterThan(0.0015), () => {
                 //  Which side of the whole column this is: the sun's is warm and
                 //  open, the other falls into shade. That is its roundness.
-                const arm = vec2(p.x, p.z).sub(readAxis(p.y)) as any;
                 const round = dot(normalize(arm.add(1e-4)), normalize(vec2(sun.x, sun.z))).mul(0.5).add(0.5) as any;
                 //  How much of the low sun gets here, from one look toward it.
                 //  Bare, its round alone says so.
-                const s1 = (isBare ? undefined : readFunnel(p.add(sun.mul(11)))) as any;
+                const s1 = (isBare ? undefined : probe(p.add(sun.mul(11)), readFunnel)) as any;
                 const shade = s1 ? exp(s1.x.mul(-3.4).sub(s1.y.mul(0.9))) : smoothstep(0.4, 0.95, round);
                 //  Which way the lump under this point faces: its sun side is
                 //  lit, the crease behind it is not. Bare, its streaks stand for its lumps.
-                const s2 = (isBare ? undefined : readFunnel(p.add(vec3(sun.x, 0.55, sun.z).mul(1.9)))) as any;
+                const s2 = (isBare ? undefined : probe(p.add(vec3(sun.x, 0.55, sun.z).mul(1.9)), readDepth)) as any;
                 const facing = s2 ? clamp(d.z.sub(s2.z).mul(0.2).add(0.42), 0, 1) : d.w.mul(0.7).add(0.1);
                 const up = clamp(p.y.div(cloudBase), 0, 1);
                 const dusty = clamp(
@@ -445,8 +476,19 @@ const drawSky = (isBare: boolean) => Fn(() => {
     clear.assign(shut);
     funnelClear.assign(shut);
 
+    // Both cloud bank masks vanish below this elevation. Avoid eleven 3D
+    // texture samples there, including on rays pointing down at the ground.
+    const behind = vec3(0).toVar();
+    If(clear.greaterThan(0.01), () => {
+        If(rd.y.greaterThan(0.01), () => {
+            behind.assign(readOpenSky(rd));
+        }).Else(() => {
+            behind.assign(skyBehind(rd));
+        });
+    });
+
     //  The ceiling.
-    If(rd.y.greaterThan(0.012).and(clear.greaterThan(0.02)), () => {
+    If(deckSteps.greaterThan(0).and(rd.y.greaterThan(0.012)).and(clear.greaterThan(0.02)), () => {
         const low = float(cloudBase - 78);
         const t0 = max(low.sub(ro.y).div(rd.y), 0);
         const t1 = float(cloudBase + 150).sub(ro.y).div(rd.y);
@@ -491,13 +533,12 @@ const drawSky = (isBare: boolean) => Fn(() => {
         //  Far cloud melts into the strip.
         //  From high up it would begin on a line at the eye's own height.
         const fade = exp(t0.div(-2600)).mul(smoothstep(0.012, 0.085, rd.y));
-        const behind = readOpenSky(rd);
         const through = mix(behind, deck.add(behind.mul(deckClear)), fade);
         color.addAssign(through.mul(clear));
         clear.assign(0);
     });
     If(clear.greaterThan(0.01), () => {
-        color.addAssign(readOpenSky(rd).mul(clear));
+        color.addAssign(behind.mul(clear));
     });
     const drawn = vec4(color, float(1).sub(funnelClear));
     //  One bad number would live in the history for good.

@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertNodeMaterial, MeshStandardNodeMaterial, Vector2, type PerspectiveCamera } from "three/webgpu";
-import { abs, cameraPosition, clamp, cos, dFdx, dFdy, dot, float, floor, Fn, fract, length, max, min, mix, normalize, positionLocal, positionWorld, pow, reflect, sin, smoothstep, step, texture3D, transformNormalToView, uniform, varying, vec2, vec3, vec4 } from "three/tsl";
+import { abs, cameraPosition, clamp, cos, dFdx, dFdy, dot, float, floor, Fn, If, fract, length, max, min, mix, normalize, positionLocal, positionWorld, pow, reflect, sin, smoothstep, step, texture3D, transformNormalToView, uniform, varying, vec2, vec3, vec4 } from "three/tsl";
 import { roadHalf, roadSpacing } from "../../world/land";
 import { withAir, withPlainAir } from "../air";
 import { readReflectedSky } from "../sky";
@@ -483,7 +483,16 @@ export function createLand(isBare: boolean) {
         const glint = pow(clamp(float(1).add(dot(eye, wetNormal)), 0, 1), 4) as any;
         const mirror = still.mul(depth).mul(glint.mul(0.9).add(0.09)).add(shine.sub(still).max(0).mul(glint.mul(0.55).add(0.012)));
         //  Muddy water and a creek under its banks give back less of the sky.
-                const mirrored = (readSheen as any)(readReflectedSky(reflect(eye, wetNormal), float(0)).mul(mirror)).mul(mix(vec3(1), vec3(0.5, 0.43, 0.36), murk));
+        // Both reflection weights vanish on dry ground. Keep the expensive
+        // projected sky lookup and its fallback inside the wet branch.
+        const mirrored = Fn(() => {
+            const light = vec3(0).toVar();
+            If(shine.greaterThan(0), () => {
+                const sky = readReflectedSky(reflect(eye, wetNormal), float(0));
+                light.assign((readSheen as any)(sky.mul(mirror)).mul(mix(vec3(1), vec3(0.5, 0.43, 0.36), murk)));
+            });
+            return light;
+        })();
         //  The line the funnel takes a car over.
         const fromRing = fromFoot.sub(ringUniforms.radius);
         const line = smoothstep(1.1, 0.25, abs(fromRing)).mul(readStroke(p) as any);
@@ -499,8 +508,8 @@ export function createLand(isBare: boolean) {
         const mesh = new Mesh(makeGrid(sheet.lines), material);
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
-        //  Bare, the land comes after what stands on it, which hides much of it.
-        mesh.renderOrder = level + (isBare ? 50 : 0);
+        // Draw near to far, after vehicles, crops and buildings have populated depth.
+        mesh.renderOrder = level + 50;
         group.add(mesh);
         meshes.push(mesh);
     });

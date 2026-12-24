@@ -4,13 +4,13 @@ With three drivers, the lower-right screen becomes a live cinematic view of the 
 
 An offline split-screen edition for one to four drivers. Everyone contributes to the same target. Drive within 92 metres of the tornado to earn 50 points per second on the ground. Get within 36 m for double points or 28 m for triple. Inside 22 m the storm grabs your truck. Hold boost to escape. Combine 4,500 points per player over three minutes to win. The arrow points toward the storm. Teammates can pass through each other.
 
-The game uses the original High graphics preset at the display resolution. Keep storm.js alongside game.js and index.html. The first chase loads the storm shaders for each view.
+High uses the full display resolution by default. Click Graphics in the lobby or pause menu to switch to Performance. This caps the canvas at one pixel per CSS pixel and lowers storm resolution and sample counts. The game remembers your choice when browser storage is available. Keep storm.js alongside game.js and index.html. The first chase loads the storm shaders for each view.
 
 Toggle **Display FPS** from the lobby or pause menu with Triangle, Y or F. The counter measures complete split-screen frames and updates every half second. To compare performance, start a four-CPU run at the same resolution and wait for the shaders to finish loading.
 
 ## Performance diagnostics
 
-Press P or click Diagnostics in the lobby. An empty lobby tests one driver. Add CPUs first for split screen, or press P during a chase to pause and test the current view. Run all compares each change with High at a fixed camera. Leave the tab visible and avoid resizing it. Click an individual row to repeat a measurement. Close to return to the menu with normal graphics.
+Press P or click Diagnostics in the lobby. An empty lobby tests one driver. Add CPUs first for split screen, or press P during a chase to pause and test the current view. Run all compares each change with High at a fixed camera, including separate storm and terrain tests and the Performance preset. It repeats High at the end so you can spot timing drift. Leave the tab visible and avoid resizing it. Click an individual row to repeat a measurement. Close to return to the menu with your chosen graphics preset.
 
 Copy report includes browser and GPU details, screen and canvas sizes, renderer, FPS and frame times. Paste it manually to share. The measurements include display and browser pacing, so a refresh-rate limit can hide small improvements.
 

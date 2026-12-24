@@ -162,7 +162,7 @@
             padding: 10px 14px;
         }
         button:enabled:hover, button:focus-visible { border-color: #ffbf48; }
-        #diagnose { margin-left: 2vmin; font-size: 2vmin; padding: .6vmin 1.4vmin; }
+        #diagnose, #graphics { margin-left: 2vmin; font-size: 2vmin; padding: .6vmin 1.4vmin; }
         #diagnostics {
             cursor: auto;
             width: min(580px, 96vw);
@@ -182,7 +182,7 @@
         #device { color: #bdccdb; overflow-wrap: anywhere; }
         #progress, #trials .active { color: #ffbf48; }
         .actions { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
-        #trials { margin: 12px 0; }
+        #trials { margin: 12px 0; max-height: 46vh; overflow-y: auto; }
         #trials button {
             display: flex;
             width: 100%;
@@ -211,6 +211,7 @@
         <div id="action"></div>
         <small id="cpu-hint">R1 / E &nbsp; Add CPU &nbsp; · &nbsp; L1 / Q &nbsp; Remove CPU</small>
         <small>△ / Y / F &nbsp; Display FPS &nbsp; <span id="fps-state">Off</span>
+            <button id="graphics" title="Performance caps pixel ratio at 1 and reduces storm sampling">Graphics · High</button>
             <button id="diagnose">P &nbsp; Diagnostics</button></small>
         <p>
             Left stick · Steer &nbsp; R2 · Drive &nbsp; L2 · Brake / reverse &nbsp; ✕ · Boost / escape<br />□
@@ -224,7 +225,7 @@
             <button id="close">Close</button>
         </div>
         <p id="device"></p>
-        <p>Compare one change at a time against High with the camera held still. Positive savings mean faster frames. Closing restores normal graphics.</p>
+        <p>Compare each test with High at a fixed camera. Performance combines lower resolution and fewer storm samples. High repeats at the end to check timing drift.</p>
         <div class="actions">
             <button id="run" autofocus>Run all</button>
             <button id="copy">Copy report</button>
