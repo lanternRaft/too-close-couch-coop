@@ -1,3 +1,4 @@
+import type { Trial } from "./measure";
 import { paints } from "../views/car/paints";
 import { splitViews } from "./camera";
 import type { Round } from "./game";
@@ -28,7 +29,7 @@ async function loadPane([left, bottom, width, height]: readonly number[], seat: 
     page.documentElement.style.overflow = "hidden";
     const script = page.createElement("script");
     script.src = new URL("storm.js", document.baseURI).href;
-    const draw = await new Promise<Pane>((resolve, reject) => {
+    const pane = await new Promise<Pane>((resolve, reject) => {
         script.onerror = () => reject(new Error("Could not load storm.js"));
         script.onload = () => {
             const api = (frame.contentWindow as Window & { TooClose?: { createPane: typeof createPane } })
@@ -38,20 +39,28 @@ async function loadPane([left, bottom, width, height]: readonly number[], seat: 
         };
         page.head.append(script);
     });
-    return { frame, draw };
+    return { frame, ...pane };
 }
 
 export class Screens {
+    private generation = 0;
     private panes: Awaited<ReturnType<typeof loadPane>>[] = [];
     async prepare(round: Round) {
         this.clear();
-        this.panes = await Promise.all(splitViews(round.cars.length, 100, 100).map(loadPane));
+        const generation = this.generation;
+        const panes = await Promise.all(splitViews(round.cars.length, 100, 100).map(loadPane));
+        if (generation !== this.generation) return;
+        this.panes = panes;
         this.draw(round);
     }
-    draw(round: Round) {
-        this.panes.forEach(({ draw }, seat) => draw(round, seat, paint));
+    describe() {
+        return this.panes.map(({ describe }) => describe());
+    }
+    draw(round: Round, trial?: Trial) {
+        this.panes.forEach(({ draw }, seat) => draw(round, seat, paint, trial));
     }
     clear() {
+        this.generation++;
         document.querySelectorAll(".chase-pane").forEach((frame) => frame.remove());
         this.panes = [];
     }

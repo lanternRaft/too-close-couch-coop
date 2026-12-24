@@ -151,6 +151,55 @@
         meter::-webkit-meter-optimum-value {
             background: currentColor;
         }
+        #menu { cursor: auto; }
+        button {
+            cursor: pointer;
+            font: bold 14px Arial, sans-serif;
+            color: #fff9ed;
+            background: #243346;
+            border: 1px solid #44556a;
+            border-radius: 6px;
+            padding: 10px 14px;
+        }
+        button:enabled:hover, button:focus-visible { border-color: #ffbf48; }
+        #diagnose { margin-left: 2vmin; font-size: 2vmin; padding: .6vmin 1.4vmin; }
+        #diagnostics {
+            cursor: auto;
+            width: min(580px, 96vw);
+            max-height: 94vh;
+            margin: auto 3vw auto auto;
+            border: 1px solid #43566b;
+            border-radius: 14px;
+            padding: clamp(14px, 3vmin, 26px);
+            background: #101925f7;
+            color: #fff9ed;
+            font: 14px/1.4 Arial, sans-serif;
+        }
+        #diagnostics::backdrop { background: #050a1244; }
+        body:has(#diagnostics[open]) #menu { visibility: hidden; }
+        #diagnostics h2 { margin: 0; font: bold italic 26px Arial; }
+        #diagnostics p { font-size: 14px; margin: 10px 0; }
+        #device { color: #bdccdb; overflow-wrap: anywhere; }
+        #progress, #trials .active { color: #ffbf48; }
+        .actions { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+        #trials { margin: 12px 0; }
+        #trials button {
+            display: flex;
+            width: 100%;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px;
+            text-align: left;
+            background: transparent;
+            border-color: transparent;
+            border-bottom-color: #344050;
+        }
+        #trials button:enabled:hover, #trials .active { background: #29394b; }
+        #trials output { color: #c8ddf2; text-align: right; font-weight: normal; font-variant-numeric: tabular-nums; }
+        #run { background: #ffbf48; color: #151b24; }
+        #run, #copy { flex: 1; }
+        #diagnostics textarea { margin-top: 10px; width: 100%; height: 100px; }
     </style>
     <div id="hud" hidden></div>
     <strong id="fps" hidden></strong>
@@ -161,12 +210,29 @@
         <div id="slots"></div>
         <div id="action"></div>
         <small id="cpu-hint">R1 / E &nbsp; Add CPU &nbsp; · &nbsp; L1 / Q &nbsp; Remove CPU</small>
-        <small>△ / Y / F &nbsp; Display FPS &nbsp; <span id="fps-state">Off</span></small>
+        <small>△ / Y / F &nbsp; Display FPS &nbsp; <span id="fps-state">Off</span>
+            <button id="diagnose">P &nbsp; Diagnostics</button></small>
         <p>
             Left stick · Steer &nbsp; R2 · Drive &nbsp; L2 · Brake / reverse &nbsp; ✕ · Boost / escape<br />□
             · Drift &nbsp; L1 / R1 · Slam &nbsp; Options · Pause
         </p>
         <small>Steam Deck &nbsp; A · Join / boost &nbsp; X · Drift &nbsp; B · Back &nbsp; ☰ · Options</small>
     </div>
+    <dialog id="diagnostics" aria-labelledby="diag-title">
+        <div class="actions">
+            <h2 id="diag-title">Performance diagnostics</h2>
+            <button id="close">Close</button>
+        </div>
+        <p id="device"></p>
+        <p>Compare one change at a time against High with the camera held still. Positive savings mean faster frames. Closing restores normal graphics.</p>
+        <div class="actions">
+            <button id="run" autofocus>Run all</button>
+            <button id="copy">Copy report</button>
+        </div>
+        <textarea readonly hidden aria-label="Report for manual copying"></textarea>
+        <p id="progress" role="status"></p>
+        <div id="trials"></div>
+        The report includes browser and GPU details. Paste it into chat to share it.
+    </dialog>
     <script src="game.js"></script>
 </html>

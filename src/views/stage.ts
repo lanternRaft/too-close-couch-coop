@@ -12,6 +12,8 @@ export const stage: {
     place?: (world: World, renderer: unknown) => void;
     /** Whether the storm's own picture is left undrawn. */
     isSkyOff?: boolean;
+    /** Skip the per-plant render targets during the vegetation test. */
+    isGrassOff?: boolean;
     /** Draws the leaner round a slow phone gets, or the usual one. */
     setLean?: (isLean: boolean) => void;
 } = {};

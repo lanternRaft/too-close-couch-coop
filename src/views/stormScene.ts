@@ -152,7 +152,7 @@ export function drawScene(
     sound?.step();
     scene.storm.update(view);
     scene.land.update(view);
-    scene.grass.update(view);
+    if (!stage.isGrassOff) scene.grass.update(view);
     scene.clods?.update(view);
     paintTracks();
     stepRing();

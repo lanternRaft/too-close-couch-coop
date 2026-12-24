@@ -1,3 +1,4 @@
+import { createDiagnostics } from "./diagnostics";
 import { FrameRate } from "./fps";
 import { Crew, controls, Round, duration } from "./game";
 import { Screens, colors } from "./view";
@@ -23,7 +24,13 @@ try {
 }
 const crew = new Crew();
 const keys = new Set<string>();
-addEventListener("keydown", (e) => keys.add(e.code));
+addEventListener("keydown", (e) => {
+    if (e.code === "KeyP" && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (!diagnostics.dialog.open) openDiagnostics();
+        return;
+    }
+    if (!diagnostics.dialog.open) keys.add(e.code);
+});
 addEventListener("keyup", (e) => keys.delete(e.code));
 const wind = new Audio(funnel),
     motor = new Audio(engine),
@@ -38,10 +45,23 @@ let round: Round | undefined;
 let paused = false;
 let loading = false;
 const screens = new Screens();
+const diagnostics = createDiagnostics(screens);
+const diagnose = document.querySelector<HTMLButtonElement>("#diagnose")!;
+function openDiagnostics() {
+    if (loading) return;
+    pause();
+    diagnostics.open(round, crew.count);
+}
+diagnose.onclick = openDiagnostics;
+diagnostics.dialog.onclose = () => {
+    diagnose.blur();
+    keys.clear();
+};
 const keyboard = -2;
 const previous = new Map<number, number[]>();
 
 function panels() {
+    diagnose.disabled = loading;
     menu.hidden = !!round && !paused && !round.done;
     hud.hidden = !menu.hidden;
     fpsState.textContent = displayFps ? "On" : "Off";
@@ -130,7 +150,7 @@ function launch() {
             '<section class="storm-cam" aria-label="Tornado camera"><span>STORM CAM</span></section>',
         );
     }
-    loading = true;
+    loading = diagnose.disabled = true;
     action.textContent = "Loading storm and vehicle shaders…";
     screens
         .prepare(round)
@@ -268,7 +288,9 @@ let last = performance.now(),
 function frame(now: number) {
     const elapsed = Math.min(0.1, (now - last) / 1000);
     last = now;
-    if (!loading) {
+    if (diagnostics.dialog.open) {
+        diagnostics.frame(now);
+    } else if (!loading) {
         const input = poll();
         if (round && !loading && !paused && !round.done) {
             debt += elapsed;

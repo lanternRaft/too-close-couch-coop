@@ -8,6 +8,12 @@ The game uses the original High graphics preset at the display resolution. Keep 
 
 Toggle **Display FPS** from the lobby or pause menu with Triangle, Y or F. The counter measures complete split-screen frames and updates every half second. To compare performance, start a four-CPU run at the same resolution and wait for the shaders to finish loading.
 
+## Performance diagnostics
+
+Press P or click Diagnostics in the lobby. An empty lobby tests one driver. Add CPUs first for split screen, or press P during a chase to pause and test the current view. Run all compares each change with High at a fixed camera. Leave the tab visible and avoid resizing it. Click an individual row to repeat a measurement. Close to return to the menu with normal graphics.
+
+Copy report includes browser and GPU details, screen and canvas sizes, renderer, FPS and frame times. Paste it manually to share. The measurements include display and browser pacing, so a refresh-rate limit can hide small improvements.
+
 ## CPU drivers
 
 In the lobby press R1 (keyboard E) to add a CPU or L1 (Q) to remove one. Up to four drivers share the screen. A person joining a full lobby takes a CPU seat. Press Options or Enter with only CPUs in the lobby to watch a hands-free run. Cross or left Shift joins a CPU lobby as a human. Pause and return to the lobby to change the lineup.

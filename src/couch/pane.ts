@@ -1,3 +1,5 @@
+import { stage, type Part } from "../views/stage";
+import type { Trial } from "./measure";
 import { sync } from "./sync";
 import { shown } from "../views/scene";
 import {
@@ -54,17 +56,21 @@ export async function createPane() {
     pipeline.outputNode = vec4(graded.mul(corners.mul(vignette.darkness).oneMinus()), 1);
     let width = 0,
         height = 0;
-    return (round: Round, seat: number, paint: number[]) => {
+    function draw(round: Round, seat: number, paint: number[], trial?: Trial) {
+        const ratio = devicePixelRatio * (trial === "half" ? 0.5 : 1);
+        if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
         if (width !== innerWidth || height !== innerHeight) {
             width = innerWidth;
             height = innerHeight;
             renderer.setSize(width, height);
             camera.aspect = width / height;
+            camera.updateProjectionMatrix();
         }
         sync(round, seat, paint);
         stepWarm(true);
-        if (shown.mine) stepChase(camera, shown.delta);
-        else {
+        // Reuse the same camera throughout the comparison.
+        if (!trial && shown.mine) stepChase(camera, shown.delta);
+        else if (!trial) {
             const { x, z } = shown.storm;
             const y = readHeight(x, z);
             const offset = orbit(round.seconds);
@@ -73,7 +79,30 @@ export async function createPane() {
             camera.updateProjectionMatrix();
             camera.updateMatrixWorld();
         }
+        stage.isSkyOff = trial === "storm";
+        stage.isGrassOff = trial === "grass";
+        scene.sun.shadow.autoUpdate = trial !== "shadows";
         drawScene(scene, high, camera, renderer, { width, height });
-        pipeline.render();
-    };
+
+        // Some effects manage visibility themselves. Restore their state after the draw.
+        const hidden = trial && stage.parts?.[trial as Part]?.filter((part) => part.visible);
+        hidden?.forEach((part) => (part.visible = false));
+        try {
+            if (trial === "post") renderer.render(world, camera);
+            else pipeline.render();
+        } finally {
+            hidden?.forEach((part) => (part.visible = true));
+        }
+    }
+    function describe() {
+        const backend = renderer.backend as unknown as {
+            isWebGPUBackend?: boolean;
+            device?: { adapterInfo?: { vendor?: string; architecture?: string; description?: string } };
+        };
+        const info = backend.device?.adapterInfo;
+        const adapter = [info?.vendor, info?.architecture, info?.description].filter(Boolean).join(" ");
+        const { width, height } = renderer.domElement;
+        return [backend.isWebGPUBackend ? "WebGPU" : "WebGL 2", adapter, width + " × " + height + " px"].filter(Boolean).join(" · ");
+    }
+    return { draw, describe };
 }
