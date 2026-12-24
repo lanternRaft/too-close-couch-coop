@@ -6,6 +6,12 @@ An offline split-screen edition for one to four drivers. Everyone contributes to
 
 The game uses the original High graphics preset at the display resolution. Keep storm.js alongside game.js and index.html. The first chase loads the storm shaders for each view.
 
+## CPU drivers
+
+In the lobby press R1 (keyboard E) to add a CPU or L1 (Q) to remove one. Up to four drivers share the screen. A person joining a full lobby takes a CPU seat. Press Options or Enter with only CPUs in the lobby to watch a hands-free run. Cross or left Shift joins a CPU lobby as a human. Pause and return to the lobby to change the lineup.
+
+CPUs use the same graphics, physics and scoring as people. Each makes six steering decisions per simulation second. For four chase cameras, add four CPUs before joining, or join and add three. Three drivers always give you the storm camera.
+
 ## Install on Steam Deck
 
 1. In Desktop Mode, install Google Chrome or Chromium from Discover. Extract the entire game folder under Downloads or Games in your home folder. No Node installation or room server is needed.

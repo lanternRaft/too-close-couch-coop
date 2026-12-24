@@ -10,6 +10,7 @@ const hud = document.querySelector<HTMLElement>("#hud")!;
 const goal = document.querySelector<HTMLElement>("#goal")!;
 const slots = document.querySelector<HTMLElement>("#slots")!;
 const action = document.querySelector<HTMLElement>("#action")!;
+const cpuHint = document.querySelector<HTMLElement>("#cpu-hint")!;
 const crew = new Crew();
 const keys = new Set<string>();
 addEventListener("keydown", (e) => keys.add(e.code));
@@ -50,29 +51,29 @@ function panels() {
     goal.innerHTML = round
         ? `Team score &nbsp; ${round.total} / ${round.goal}`
         : "Stay within 92 m of the storm. Get closer for double or triple points.<br>Keep outside the red ring. Earn 4,500 points per driver together in 3 minutes.";
-    slots.innerHTML = Array.from({ length: round ? crew.ids.length : 4 }, (_, i) => {
+    cpuHint.hidden = !!round;
+    slots.innerHTML = Array.from({ length: round ? crew.count : 4 }, (_, i) => {
         const id = crew.ids[i];
-        const status =
-            id === undefined
-                ? "✕ &nbsp; Join"
-                : id === -1
-                  ? "Reconnect"
-                  : round
-                    ? Math.floor(round.scores[i]) + " pts"
-                    : id === keyboard
-                      ? "Keyboard"
-                      : "Ready";
-        return `<div style="color:${id === undefined ? "#97a4b5" : colors[i]}">P${i + 1}<small>${status}</small></div>`;
+        const cpu = i >= crew.ids.length && i < crew.count;
+        const label = cpu ? "CPU " + (i + 1) : "P" + (i + 1);
+        let status = "Ready";
+        if (i >= crew.count) status = "✕ &nbsp; Join";
+        else if (id === -1) status = "Reconnect";
+        else if (round) status = Math.floor(round.scores[i]) + " pts";
+        else if (id === keyboard) status = "Keyboard";
+        return `<div style="color:${i >= crew.count ? "#97a4b5" : colors[i]}">${label}<small>${status}</small></div>`;
     }).join("");
     action.textContent = crew.missing
         ? "✕  Rejoin   ·   ○  Lobby"
-        : !crew.ids.length
+        : !crew.count
           ? "✕  Join crew    /    Enter on keyboard"
           : round
             ? round.done
                 ? "Options  Rematch   ·   ○  Lobby"
                 : "Options  Resume   ·   ○  Lobby"
-            : "Options  Start chase   ·   ○  Leave";
+            : !crew.ids.length
+              ? "Options / Enter  Start CPU run   ·   ✕ / Shift  Join"
+              : "Options  Start chase   ·   ○  Leave";
 }
 function pause() {
     keys.clear();
@@ -87,16 +88,17 @@ addEventListener("visibilitychange", () => {
 });
 
 function launch() {
-    round = new Round(crew.ids.length, Math.floor(Math.random() * 1e8) + 1);
+    const match = new Round(crew.count, Math.floor(Math.random() * 1e8) + 1, crew.cpuCount);
+    round = match;
     paused = false;
-    hud.dataset.count = String(crew.ids.length);
-    hud.innerHTML = crew.ids
+    hud.dataset.count = String(crew.count);
+    hud.innerHTML = match.cars
         .map(
             (_, i) =>
-                `<section style="color:${colors[i]}"><header><strong>P${i + 1}</strong><strong></strong><strong></strong></header><aside></aside><footer><strong></strong><strong>BOOST <meter min="0" max="1"></meter></strong></footer></section>`,
+                `<section style="color:${colors[i]}"><header><strong>${match.label(i)}</strong><strong></strong><strong></strong></header><aside></aside><footer><strong></strong><strong>BOOST <meter min="0" max="1"></meter></strong></footer></section>`,
         )
         .join("");
-    if (crew.ids.length === 3) {
+    if (crew.count === 3) {
         hud.insertAdjacentHTML(
             "beforeend",
             '<section class="storm-cam" aria-label="Tornado camera"><span>STORM CAM</span></section>',
@@ -168,7 +170,12 @@ function poll() {
         previous.set(id, b);
         const press = (n: number) => b[n] > 0.5 && !(last[n] > 0.5);
         const joined = crew.ids.includes(id);
-        if (!joined && (press(0) || press(9))) {
+        if (!round && (press(4) || press(5))) {
+            crew.adjustCPUs(press(5) ? 1 : -1);
+            panels();
+        }
+        const cpuOnly = !crew.ids.length && crew.cpuCount > 0;
+        if (!joined && (press(0) || (!cpuOnly && press(9)))) {
             crew.join(id, !!round);
             panels();
             continue;
@@ -181,7 +188,7 @@ function poll() {
                 crew.ids = crew.ids.filter((i) => i !== -1);
             } else crew.disconnect(id, false);
             panels();
-        } else if (joined && press(9) && !crew.missing && !toggled) {
+        } else if ((joined || cpuOnly) && press(9) && !crew.missing && !toggled) {
             toggled = true;
             if (!round || round.done) {
                 launch();

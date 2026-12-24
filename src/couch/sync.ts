@@ -22,7 +22,7 @@ export function sync(round: Round, seat: number, paint: number[]) {
     round.cars.forEach((car, i) => {
         const view = cars[i];
         view.seat = i;
-        view.name = "P" + (i + 1);
+        view.name = round.label(i);
         view.paint = paint[i];
         view.isMine = i === seat;
         view.told = round.scores[i];

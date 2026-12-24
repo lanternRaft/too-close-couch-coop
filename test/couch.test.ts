@@ -70,3 +70,37 @@ it("feeds the original view with all cars, a single local driver and a shared fu
     expect(shown.mine).toBeUndefined();
     expect(shown.cars).toHaveLength(3);
 });
+
+it("fits CPUs around people without treating them as disconnected controllers", () => {
+    const team = new Crew();
+    for (let i = 0; i < 5; i++) team.adjustCPUs(1);
+    expect(team.cpuCount).toBe(4);
+    team.join(2);
+    expect(team.count).toBe(4);
+    expect(team.cpuCount).toBe(3);
+    team.disconnect(2, true);
+    expect(team.missing).toBe(true);
+    team.join(1, true);
+    expect(team.ids).toEqual([1]);
+    expect(team.cpuCount).toBe(3);
+    for (let i = 0; i < 4; i++) team.adjustCPUs(-1);
+    expect(team.count).toBe(1);
+});
+
+it("lets four CPUs chase the storm for a full match without controllers", () => {
+    const round = new Round(4, 42, 4);
+    while (!round.done) round.tick([]);
+    expect(round.scores.every((score) => score > 4500)).toBe(true);
+    expect(round.cars.every((car) => Number.isFinite(car.position.x + car.position.z))).toBe(true);
+    expect(round.goal).toBe(18000);
+});
+
+it("leaves human input untouched and keeps the storm cam at three seats", () => {
+    const round = new Round(3, 17, 2);
+    const input = [controls(0, [])];
+    for (let i = 0; i < 60; i++) round.tick(input);
+    expect(round.cars[0].position.z).toBeGreaterThan(round.cars[1].position.z);
+    expect(round.label(0)).toBe("P1");
+    expect(round.label(1)).toBe("CPU 2");
+    expect(splitViews(round.cars.length, 1280, 800)).toHaveLength(4);
+});
